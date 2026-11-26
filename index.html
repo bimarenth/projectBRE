@@ -1090,7 +1090,7 @@
             <i data-lucide="users" class="w-5 h-5"></i>
           </div>
           <div>
-            <h3 class="font-bold text-main text-base">Pilih Point of View (POV)</h3>
+            <h3 class="font-bold text-main text-base">Pilih Jenis User</h3>
             <p class="text-xs text-muted">Beralih peran untuk mengatur cakupan menu dan hak akses</p>
           </div>
         </div>
@@ -1112,7 +1112,7 @@
           </div>
           <div class="flex-1 min-w-0">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-bold text-main text-sm">User (CAR — Customer Account Rep)</span>
+              <span class="font-bold text-main text-sm">User CAR</span>
               <span id="pov-check-user" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/30">
                 Aktif
               </span>
@@ -1714,9 +1714,9 @@
       }
 
       // Restore saved POV (default 'user' = User (CAR))
-      const savedPov = localStorage.getItem(STORAGE_KEY_POV);
-      if (savedPov === 'user' || savedPov === 'admin') {
-        state.pov = savedPov;
+      const savedUser = localStorage.getItem(STORAGE_KEY_POV);
+      if (savedUser === 'user' || savedUser === 'admin') {
+        state.user = savedUser;
       }
 
       // 1. Load or seed separated dropdown store (db_dropdown_v1)
@@ -1877,7 +1877,7 @@
     }
 
     function updatePOVModalCards() {
-      const isUser = state.pov === 'user';
+      const isUser = state.user === 'user';
       const cardUser = document.getElementById('pov-card-user');
       const cardAdmin = document.getElementById('pov-card-admin');
       const chkUser = document.getElementById('pov-check-user');
@@ -1907,8 +1907,8 @@
 
     function setPOV(newPov, silent = false) {
       if (newPov !== 'user' && newPov !== 'admin') return;
-      const changed = state.pov !== newPov;
-      state.pov = newPov;
+      const changed = state.user !== newPov;
+      state.user = newPov;
       localStorage.setItem(STORAGE_KEY_POV, newPov);
 
       updatePOVUI();
@@ -1917,7 +1917,7 @@
       if (newPov === 'user' && state.activeView === 'admin-setting') {
         switchView('dashboard');
         if (!silent) {
-          showToast('Beralih ke POV User (CAR). Diarahkan ke Dashboard & Analisa.', 'info');
+          showToast('Beralih ke User CAR. Diarahkan ke Dashboard & Analisa.', 'info');
         }
         return;
       }
@@ -1926,15 +1926,15 @@
 
       if (changed && !silent) {
         if (newPov === 'user') {
-          showToast('POV diubah ke User (CAR) — CRUD khusus Data Inventory.', 'info');
+          showToast('User diubah ke CAR.', 'info');
         } else {
-          showToast('POV diubah ke Admin — Akses penuh & Admin Setting.', 'success');
+          showToast('User diubah ke Admin.', 'success');
         }
       }
     }
 
     function updatePOVUI() {
-      const isAdmin = state.pov === 'admin';
+      const isAdmin = state.user === 'admin';
 
       // Sidebar Admin Setting Menu Visibility (Hidden for User CAR)
       const navAdminSetting = document.getElementById('nav-admin-setting');
@@ -1952,13 +1952,13 @@
         if (isAdmin) {
           headerPovBadge.innerHTML = `
             <i data-lucide="shield-check" class="w-3.5 h-3.5 text-[#7c3aed] dark:text-[#a78bfa]"></i>
-            <span class="text-main">POV: Admin</span>
+            <span class="text-main">User: Admin</span>
             <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 text-muted"></i>
           `;
         } else {
           headerPovBadge.innerHTML = `
             <i data-lucide="user-check" class="w-3.5 h-3.5 text-sky-500"></i>
-            <span class="text-main">POV: User (CAR)</span>
+            <span class="text-main">User: CAR</span>
             <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 text-muted"></i>
           `;
         }
@@ -1991,7 +1991,7 @@
 
     function switchView(viewName) {
       // Guard: User (CAR) cannot enter admin-setting
-      if (viewName === 'admin-setting' && state.pov !== 'admin') {
+      if (viewName === 'admin-setting' && state.user !== 'admin') {
         viewName = 'dashboard';
       }
 
@@ -2274,7 +2274,7 @@ CREATE TABLE IF NOT EXISTS master_dropdown (
     }
 
     function exportSqlDump() {
-      if (state.pov !== 'admin') return;
+      if (state.user !== 'admin') return;
 
       const lines = [
         '-- ============================================================================',
@@ -3497,7 +3497,7 @@ CREATE TABLE IF NOT EXISTS master_dropdown (
     }
 
     function openConfirmActionModal(type) {
-      if (state.pov !== 'admin') return;
+      if (state.user !== 'admin') return;
 
       const listBox = document.getElementById('confirm-modal-list');
       listBox.classList.add('hidden');
@@ -3807,7 +3807,7 @@ CREATE TABLE IF NOT EXISTS master_dropdown (
       if (state.bulkParsedRows.length === 0) return;
 
       // Only Admin POV is allowed to append new master dropdown variables to db_dropdown_v1
-      if (state.pov === 'admin') {
+      if (state.user === 'admin') {
         let syncedDropdownCount = 0;
         DROPDOWN_CATEGORIES.forEach((cat) => {
           const currentOpts = state.dropdowns[cat] || [];
@@ -3979,7 +3979,7 @@ CREATE TABLE IF NOT EXISTS master_dropdown (
 
     function handleAddDropdownOption(e, category) {
       e.preventDefault();
-      if (state.pov !== 'admin') return;
+      if (state.user !== 'admin') return;
 
       const inputEl = document.getElementById(`input-dd-${category}`);
       const rawVal = inputEl.value.trim();
@@ -4005,7 +4005,7 @@ CREATE TABLE IF NOT EXISTS master_dropdown (
     }
 
     function confirmDeleteDropdownOption(category, value) {
-      if (state.pov !== 'admin') return;
+      if (state.user !== 'admin') return;
 
       const usageCount = state.inventory.filter((i) => i[category] === value).length;
       const listBox = document.getElementById('confirm-modal-list');
@@ -4034,7 +4034,7 @@ CREATE TABLE IF NOT EXISTS master_dropdown (
     }
 
     function exportDropdownExcel() {
-      if (state.pov !== 'admin') return;
+      if (state.user !== 'admin') return;
 
       const wb = XLSX.utils.book_new();
       DROPDOWN_CATEGORIES.forEach((cat) => {
@@ -4116,7 +4116,7 @@ CREATE TABLE IF NOT EXISTS master_dropdown (
 
       initStorage();
       applyTheme(state.theme, false);
-      setPOV(state.pov, true);
+      setPOV(state.user, true);
       lucide.createIcons();
     });
   </script>
