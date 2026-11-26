@@ -1,0 +1,4124 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IT InfraOps — Inventory & Asset Tracker</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            accent: {
+              DEFAULT: '#7c3aed',
+              hover: '#6d28d9',
+              light: '#a78bfa',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- SheetJS (xlsx) CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    /* ===================================================================== */
+    /* CSS CUSTOM PROPERTIES: LIGHT MODE & DARK MODE DESIGN TOKENS           */
+    /* ===================================================================== */
+    :root {
+      --bg-app: #f1f5f9;
+      --bg-sidebar: #ffffff;
+      --bg-card: #ffffff;
+      --bg-elevated: #f8fafc;
+      --bg-hover: #f1f5f9;
+      --bg-input: #ffffff;
+      --bg-selected: rgba(124, 58, 237, 0.08);
+      --bg-selected-solid: #f3e8ff;
+      --border-color: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --accent: #7c3aed;
+      --accent-hover: #6d28d9;
+      --shadow-sticky: rgba(15, 23, 42, 0.08);
+      --scrollbar-track: #f1f5f9;
+      --scrollbar-thumb: #cbd5e1;
+      color-scheme: light;
+    }
+
+    html.dark {
+      --bg-app: #0b0e17;
+      --bg-sidebar: #0f1320;
+      --bg-card: #131826;
+      --bg-elevated: #0f1420;
+      --bg-hover: #192033;
+      --bg-input: #0b0e17;
+      --bg-selected: rgba(124, 58, 237, 0.16);
+      --bg-selected-solid: #1e1836;
+      --border-color: #1f2940;
+      --border-strong: #2d3a59;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #7c3aed;
+      --accent-hover: #6d28d9;
+      --shadow-sticky: rgba(0, 0, 0, 0.5);
+      --scrollbar-track: #0b0e17;
+      --scrollbar-thumb: #273047;
+      color-scheme: dark;
+    }
+
+    /* Semantic Theme Utility Classes */
+    .bg-app { background-color: var(--bg-app); }
+    .bg-sidebar { background-color: var(--bg-sidebar); }
+    .bg-card { background-color: var(--bg-card); }
+    .bg-elevated { background-color: var(--bg-elevated); }
+    .bg-input { background-color: var(--bg-input); }
+    .border-theme { border-color: var(--border-color); }
+    .border-theme-strong { border-color: var(--border-strong); }
+    .text-main { color: var(--text-primary); }
+    .text-sub { color: var(--text-secondary); }
+    .text-muted { color: var(--text-muted); }
+
+    .hover-surface:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .table-row-theme {
+      transition: background-color 0.15s ease;
+    }
+    .table-row-theme:hover {
+      background-color: var(--bg-hover);
+    }
+    .table-row-selected {
+      background-color: var(--bg-selected);
+    }
+    .table-row-selected:hover {
+      background-color: var(--bg-selected);
+    }
+
+    /* Sticky Right Action Column (Adapts to Light & Dark Surface) */
+    .sticky-action-header {
+      background-color: var(--bg-elevated);
+      box-shadow: -8px 0 12px -6px var(--shadow-sticky);
+    }
+    .sticky-action-cell {
+      background-color: var(--bg-card);
+      box-shadow: -8px 0 12px -6px var(--shadow-sticky);
+      transition: background-color 0.15s ease;
+    }
+    tr:hover .sticky-action-cell {
+      background-color: var(--bg-hover);
+    }
+    tr.table-row-selected .sticky-action-cell {
+      background-color: var(--bg-selected-solid);
+    }
+
+    /* Theme-Aware Form Inputs */
+    .input-theme {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+    .input-theme::placeholder {
+      color: var(--text-muted);
+    }
+    .input-theme:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.22);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--scrollbar-track);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--accent);
+    }
+
+    @keyframes slideUpFade {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-toast {
+      animation: slideUpFade 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-app text-main font-sans antialiased selection:bg-[#7c3aed]/25 selection:text-[#7c3aed] transition-colors duration-200">
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-30 hidden lg:hidden transition-opacity"></div>
+
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- ===================================================================== -->
+    <!-- SIDEBAR NAVIGATION (CLEAN, LEFT-ALIGNED, NO ROLE SWITCHER)            -->
+    <!-- ===================================================================== -->
+    <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-40 w-68 lg:w-64 bg-sidebar text-main flex flex-col justify-between transform -translate-x-full lg:translate-x-0 lg:static lg:shrink-0 transition-transform duration-200 ease-in-out border-r border-theme">
+      <div class="p-5 space-y-6 overflow-y-auto">
+        <!-- Brand Header -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-[#7c3aed] flex items-center justify-center text-white shadow-lg shadow-[#7c3aed]/30 shrink-0">
+              <i data-lucide="server" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h1 class="font-bold text-main text-base leading-tight tracking-tight">IT InfraOps</h1>
+              <p class="text-xs text-muted">Inventory &amp; Asset Tracker</p>
+            </div>
+          </div>
+          <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-2 rounded-xl text-muted hover:text-main hover-surface" aria-label="Tutup Menu">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Primary Navigation (Strictly Left-Aligned Beside Icons) -->
+        <nav class="space-y-1.5 pt-1" aria-label="Navigasi Utama">
+          <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-muted mb-2.5">Menu Utama</p>
+
+          <!-- Menu 1: Dashboard & Analisa -->
+          <button id="nav-dashboard" type="button" onclick="switchView('dashboard')" class="nav-btn flex items-center gap-3 w-full px-3.5 py-2.5 rounded-xl text-sm font-medium text-left transition-all bg-[#7c3aed] text-white shadow-sm shadow-[#7c3aed]/25">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+            <span class="flex-1 text-left">Dashboard &amp; Analisa</span>
+          </button>
+
+          <!-- Menu 2: Data Inventory -->
+          <button id="nav-inventory" type="button" onclick="switchView('inventory')" class="nav-btn flex items-center gap-3 w-full px-3.5 py-2.5 rounded-xl text-sm font-medium text-left transition-all text-sub hover-surface">
+            <i data-lucide="hard-drive" class="w-4 h-4 shrink-0"></i>
+            <span class="flex-1 text-left">Data Inventory</span>
+            <span id="sidebar-inv-badge" class="ml-auto px-2 py-0.5 text-xs font-mono rounded-full bg-elevated text-sub border border-theme">0</span>
+          </button>
+
+          <!-- Menu 3: Admin Setting (Only Visible in Admin POV) -->
+          <button id="nav-admin-setting" type="button" onclick="switchView('admin-setting')" class="nav-btn hidden items-center gap-3 w-full px-3.5 py-2.5 rounded-xl text-sm font-medium text-left transition-all text-sub hover-surface">
+            <i data-lucide="settings-2" class="w-4 h-4 shrink-0"></i>
+            <span class="flex-1 text-left">Admin Setting</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Minimal Sidebar Footer -->
+      <div class="p-4 border-t border-theme">
+        <div class="flex items-center justify-between text-[11px] text-muted">
+          <span class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            Database Terpisah
+          </span>
+          <span class="font-mono">v3.2</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN CONTENT AREA                                                     -->
+    <!-- ===================================================================== -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Header Bar -->
+      <header class="sticky top-0 z-20 bg-card/90 backdrop-blur-md border-b border-theme px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-xl border border-theme bg-elevated text-sub hover:text-main" aria-label="Buka Menu">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div class="min-w-0">
+            <h2 id="page-title" class="text-base sm:text-lg font-bold text-main leading-tight truncate">Dashboard &amp; Analisa Perangkat</h2>
+            <p id="page-subtitle" class="text-xs text-muted hidden sm:block truncate">Ringkasan status infrastruktur IT, distribusi vendor, dan monitoring masa garansi</p>
+          </div>
+        </div>
+
+        <!-- Top-Right Controls: Date, Theme Toggle, Active POV Badge (Opens Role Modal), Quick Add -->
+        <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <!-- Current Date Badge -->
+          <span class="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-elevated border border-theme text-sub text-xs font-medium">
+            <i data-lucide="calendar" class="w-3.5 h-3.5 text-[#7c3aed] dark:text-[#a78bfa]"></i>
+            <span id="current-date-text"></span>
+          </span>
+
+          <!-- Dual-Theme Toggle Button (Dark Mode / Light Mode) -->
+          <button
+            id="theme-toggle-btn"
+            type="button"
+            onclick="toggleTheme()"
+            title="Ganti Tema (Dark Mode / Light Mode)"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-elevated hover-surface border border-theme text-xs font-semibold text-main transition-colors"
+          >
+            <i id="theme-toggle-icon" data-lucide="sun" class="w-4 h-4 text-amber-400"></i>
+            <span id="theme-toggle-label" class="hidden md:inline">Light Mode</span>
+          </button>
+
+          <!-- Clickable Active POV Badge (Opens Role Switch Modal) -->
+          <button
+            id="header-pov-badge"
+            type="button"
+            onclick="openPOVSwitchModal()"
+            title="Klik untuk berganti POV (User CAR / Admin)"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-elevated hover-surface border border-theme text-xs font-semibold transition-colors"
+          >
+            <i data-lucide="user-check" class="w-3.5 h-3.5 text-sky-500"></i>
+            <span class="text-main">POV: User (CAR)</span>
+            <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 text-muted"></i>
+          </button>
+
+          <!-- Quick Add Device Button (Available for both User CAR & Admin) -->
+          <button
+            id="header-add-btn"
+            type="button"
+            onclick="openAddModal()"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#7c3aed] hover:bg-[#6d28d9] active:bg-violet-800 text-white text-xs sm:text-sm font-medium shadow-sm shadow-[#7c3aed]/25 transition-all"
+          >
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Tambah Perangkat</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto space-y-6">
+
+        <!-- ================================================================= -->
+        <!-- VIEW 1: DASHBOARD & ANALISA                                       -->
+        <!-- ================================================================= -->
+        <section id="view-dashboard" class="space-y-6">
+          <!-- 4 Interactive KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <!-- KPI 1: Total -->
+            <button onclick="navigateWithFilter({ reset: true })" class="group text-left bg-card p-5 rounded-2xl border border-theme hover:border-[#7c3aed] hover:shadow-lg hover:shadow-[#7c3aed]/10 transition-all relative overflow-hidden">
+              <div class="flex items-start justify-between">
+                <div>
+                  <p class="text-xs font-medium text-muted uppercase tracking-wider">Total Perangkat</p>
+                  <p id="kpi-total" class="text-3xl font-bold text-main mt-1.5 font-mono">0</p>
+                  <p class="text-xs text-[#7c3aed] dark:text-[#a78bfa] font-medium mt-2 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                    <span>Lihat semua aset</span>
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                  </p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-[#7c3aed]/15 text-[#7c3aed] dark:text-[#a78bfa] border border-[#7c3aed]/25 flex items-center justify-center group-hover:bg-[#7c3aed] group-hover:text-white transition-colors">
+                  <i data-lucide="boxes" class="w-5 h-5"></i>
+                </div>
+              </div>
+            </button>
+
+            <!-- KPI 2: Digunakan -->
+            <button onclick="navigateWithFilter({ reset: true, status: ['Digunakan'] })" class="group text-left bg-card p-5 rounded-2xl border border-theme hover:border-emerald-500/60 hover:shadow-lg hover:shadow-emerald-500/5 transition-all">
+              <div class="flex items-start justify-between">
+                <div>
+                  <p class="text-xs font-medium text-muted uppercase tracking-wider">Status: Digunakan</p>
+                  <p id="kpi-used" class="text-3xl font-bold text-main mt-1.5 font-mono">0</p>
+                  <p class="text-xs text-emerald-600 dark:text-emerald-400 font-medium mt-2 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                    <span>Filter unit terpasang</span>
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                  </p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                  <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                </div>
+              </div>
+            </button>
+
+            <!-- KPI 3: Stock -->
+            <button onclick="navigateWithFilter({ reset: true, status: ['Stock'] })" class="group text-left bg-card p-5 rounded-2xl border border-theme hover:border-sky-500/60 hover:shadow-lg hover:shadow-sky-500/5 transition-all">
+              <div class="flex items-start justify-between">
+                <div>
+                  <p class="text-xs font-medium text-muted uppercase tracking-wider">Status: Stock</p>
+                  <p id="kpi-stock" class="text-3xl font-bold text-main mt-1.5 font-mono">0</p>
+                  <p class="text-xs text-sky-600 dark:text-sky-400 font-medium mt-2 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                    <span>Filter stok gudang</span>
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                  </p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/25 flex items-center justify-center group-hover:bg-sky-600 group-hover:text-white transition-colors">
+                  <i data-lucide="package" class="w-5 h-5"></i>
+                </div>
+              </div>
+            </button>
+
+            <!-- KPI 4: Garansi Kritis -->
+            <button onclick="navigateWithFilter({ reset: true, warranty: 'critical' })" class="group text-left bg-card p-5 rounded-2xl border border-theme hover:border-rose-500/60 hover:shadow-lg hover:shadow-rose-500/5 transition-all">
+              <div class="flex items-start justify-between">
+                <div>
+                  <p class="text-xs font-medium text-muted uppercase tracking-wider">Garansi Expired / &le; 60 Hr</p>
+                  <p id="kpi-critical" class="text-3xl font-bold text-rose-600 dark:text-rose-400 mt-1.5 font-mono">0</p>
+                  <p class="text-xs text-rose-600 dark:text-rose-400 font-medium mt-2 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                    <span>Tinjau expired &amp; renewal</span>
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                  </p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25 flex items-center justify-center group-hover:bg-rose-600 group-hover:text-white transition-colors">
+                  <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                </div>
+              </div>
+            </button>
+          </div>
+
+          <!-- 4 Interactive Charts Grid -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Chart 1: Status Perangkat Doughnut -->
+            <div class="bg-card p-5 rounded-2xl border border-theme flex flex-col">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="font-semibold text-main text-sm sm:text-base">Status Perangkat</h3>
+                  <p class="text-xs text-muted">Klik segmen grafik untuk memfilter perangkat berdasarkan status</p>
+                </div>
+                <span class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-elevated text-sub border border-theme">Donut Chart</span>
+              </div>
+              <div class="relative h-64 w-full flex-1">
+                <canvas id="chart-status"></canvas>
+              </div>
+            </div>
+
+            <!-- Chart 2: Kategori Perangkat Doughnut -->
+            <div class="bg-card p-5 rounded-2xl border border-theme flex flex-col">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="font-semibold text-main text-sm sm:text-base">Kategori Perangkat</h3>
+                  <p class="text-xs text-muted">Klik segmen grafik untuk memfilter perangkat berdasarkan kategori</p>
+                </div>
+                <span class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-elevated text-sub border border-theme">Donut Chart</span>
+              </div>
+              <div class="relative h-64 w-full flex-1">
+                <canvas id="chart-kategori-donut"></canvas>
+              </div>
+            </div>
+
+            <!-- Chart 3: Top 5 Pelanggan Horizontal Bar -->
+            <div class="bg-card p-5 rounded-2xl border border-theme flex flex-col">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="font-semibold text-main text-sm sm:text-base">Top 5 Pelanggan (Jumlah Perangkat)</h3>
+                  <p class="text-xs text-muted">Klik nama pelanggan untuk melihat seluruh asetnya</p>
+                </div>
+                <span class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-elevated text-sub border border-theme">Top 5</span>
+              </div>
+              <div class="relative h-72 w-full flex-1">
+                <canvas id="chart-customers"></canvas>
+              </div>
+            </div>
+
+            <!-- Chart 4: Distribusi Vendor Bar -->
+            <div class="bg-card p-5 rounded-2xl border border-theme flex flex-col">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="font-semibold text-main text-sm sm:text-base">Distribusi per Vendor / Distributor</h3>
+                  <p class="text-xs text-muted">Klik vendor untuk melihat perangkat dari distributor terkait</p>
+                </div>
+                <span class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-elevated text-sub border border-theme">Vendor</span>
+              </div>
+              <div class="relative h-72 w-full flex-1">
+                <canvas id="chart-vendors"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Warranty Monitoring Alert Table -->
+          <div class="bg-card rounded-2xl border border-theme overflow-hidden">
+            <div class="p-5 border-b border-theme flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-start sm:items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 flex items-center justify-center shrink-0">
+                  <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="font-semibold text-main text-sm sm:text-base">Monitoring Masa Garansi (Expired atau Sisa &le; 60 Hari)</h3>
+                  <p class="text-xs text-muted">Perangkat yang memerlukan tindak lanjut perpanjangan kontrak atau penggantian unit</p>
+                </div>
+              </div>
+              <span id="warranty-alert-count" class="self-start sm:self-center px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30">
+                0 Perangkat Kritis
+              </span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-elevated border-b border-theme text-[11px] font-semibold uppercase tracking-wider text-muted">
+                    <th class="py-3 px-4">ID</th>
+                    <th class="py-3 px-4">Pelanggan</th>
+                    <th class="py-3 px-4">Perangkat</th>
+                    <th class="py-3 px-4">Serial Number</th>
+                    <th class="py-3 px-4">Vendor</th>
+                    <th class="py-3 px-4">End Date</th>
+                    <th class="py-3 px-4">Status Garansi</th>
+                    <th class="py-3 px-4 text-right">Aksi Cepat</th>
+                  </tr>
+                </thead>
+                <tbody id="warranty-alert-tbody" class="divide-y divide-slate-200 dark:divide-slate-800/70 text-sm">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- VIEW 2: DATA INVENTORY (FULL CRUD FOR BOTH USER CAR & ADMIN)      -->
+        <!-- ================================================================= -->
+        <section id="view-inventory" class="hidden space-y-5">
+
+          <!-- Sub-Tabs Navigation (Daftar Perangkat | Tambah Satuan | Bulk Input) -->
+          <div class="bg-card p-1.5 rounded-2xl border border-theme flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" id="inv-tab-btn-list" onclick="switchInventorySubTab('list')" class="inv-subtab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-[#7c3aed] text-white shadow-sm">
+                <i data-lucide="table-2" class="w-4 h-4"></i>
+                <span>Daftar Perangkat</span>
+              </button>
+              <button type="button" id="inv-tab-btn-add" onclick="switchInventorySubTab('add')" class="inv-subtab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-sub hover-surface">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <span>Tambah Satuan</span>
+              </button>
+              <button type="button" id="inv-tab-btn-bulk" onclick="switchInventorySubTab('bulk')" class="inv-subtab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-sub hover-surface">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-500"></i>
+                <span>Bulk Input</span>
+              </button>
+            </div>
+
+            <span id="inventory-pov-hint" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-elevated border border-theme text-[11px] font-medium text-muted mr-1">
+              <i data-lucide="shield" class="w-3.5 h-3.5 text-[#7c3aed]"></i>
+              <span>Hak Akses Inventory: Full CRUD Aktif</span>
+            </span>
+          </div>
+
+          <!-- --------------------------------------------------------------- -->
+          <!-- SUB-TAB A: DAFTAR PERANGKAT (TABLE + FILTERS + DYNAMIC EXPORT)  -->
+          <!-- --------------------------------------------------------------- -->
+          <div id="inv-subtab-list" class="space-y-5">
+            <!-- Top Filter & Dynamic Export Container -->
+            <div class="bg-card p-4 sm:p-5 rounded-2xl border border-theme space-y-4">
+              <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-lg bg-[#7c3aed]/15 text-[#7c3aed] dark:text-[#a78bfa] flex items-center justify-center">
+                    <i data-lucide="sliders" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <h3 class="text-sm font-semibold text-main">Filter &amp; Pencarian Real-Time</h3>
+                    <p class="text-[11px] text-muted">Filter multi-kriteria dan export laporan sesuai data yang ditampilkan</p>
+                  </div>
+                </div>
+
+                <!-- 1 Dynamic Export Block (All vs Filtered) -->
+                <div class="flex flex-wrap items-center gap-2">
+                  <span id="export-scope-hint" class="text-xs text-muted mr-1 hidden sm:inline">Export seluruh data:</span>
+                  <button id="btn-export-xlsx" onclick="exportInventory('xlsx')" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-medium shadow-xs transition-colors">
+                    <i data-lucide="sheet" class="w-4 h-4"></i>
+                    <span id="label-export-xlsx">Export Excel (0)</span>
+                  </button>
+                  <button id="btn-export-csv" onclick="exportInventory('csv')" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-elevated hover-surface text-main border border-theme text-xs sm:text-sm font-medium transition-colors">
+                    <i data-lucide="file-text" class="w-4 h-4"></i>
+                    <span id="label-export-csv">Export CSV (0)</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Real-Time Multi-Criteria Filter Inputs -->
+              <div class="pt-3 border-t border-theme space-y-3">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                  <!-- Keyword Search -->
+                  <div class="md:col-span-5 relative">
+                    <i data-lucide="search" class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input
+                      id="filter-search"
+                      type="text"
+                      oninput="handleSearchInput(this.value)"
+                      placeholder="Cari ID, Pelanggan, Serial Number, Hostname, atau Contract..."
+                      class="input-theme w-full pl-10 pr-9 py-2.5 rounded-xl text-sm"
+                    />
+                    <button id="btn-clear-search" onclick="clearSearchInput()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-main" title="Hapus pencarian">
+                      <i data-lucide="x-circle" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+
+                  <!-- Warranty Condition Select -->
+                  <div class="md:col-span-3">
+                    <select id="filter-warranty" onchange="handleWarrantyFilter(this.value)" class="input-theme w-full px-3.5 py-2.5 rounded-xl text-sm">
+                      <option value="all">Garansi: Semua Kondisi</option>
+                      <option value="critical">Garansi: Kritis (Expired &amp; &le; 60 Hr)</option>
+                      <option value="active">Garansi: Aktif (&gt; 60 Hari)</option>
+                      <option value="expiring">Garansi: Segera Habis (&le; 60 Hari)</option>
+                      <option value="expired">Garansi: Expired (&lt; 0 Hari)</option>
+                    </select>
+                  </div>
+
+                  <!-- Multi-Select Filter Popovers -->
+                  <div class="md:col-span-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <!-- Merk Multi-Filter -->
+                    <div class="relative filter-dropdown-wrapper">
+                      <button type="button" onclick="toggleFilterPopover('merk')" class="w-full flex items-center justify-between gap-1.5 px-3 py-2.5 rounded-xl bg-input border border-theme hover:border-theme-strong text-xs font-medium text-sub">
+                        <span id="btn-label-merk" class="truncate">Merk</span>
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-muted shrink-0"></i>
+                      </button>
+                      <div id="popover-merk" class="filter-popover hidden absolute right-0 sm:left-0 mt-1.5 w-52 bg-card rounded-xl border border-theme-strong shadow-2xl p-2 z-30 max-h-60 overflow-y-auto space-y-1"></div>
+                    </div>
+
+                    <!-- Kategori Multi-Filter -->
+                    <div class="relative filter-dropdown-wrapper">
+                      <button type="button" onclick="toggleFilterPopover('kategori')" class="w-full flex items-center justify-between gap-1.5 px-3 py-2.5 rounded-xl bg-input border border-theme hover:border-theme-strong text-xs font-medium text-sub">
+                        <span id="btn-label-kategori" class="truncate">Kategori</span>
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-muted shrink-0"></i>
+                      </button>
+                      <div id="popover-kategori" class="filter-popover hidden absolute right-0 sm:left-0 mt-1.5 w-52 bg-card rounded-xl border border-theme-strong shadow-2xl p-2 z-30 max-h-60 overflow-y-auto space-y-1"></div>
+                    </div>
+
+                    <!-- Vendor Multi-Filter -->
+                    <div class="relative filter-dropdown-wrapper">
+                      <button type="button" onclick="toggleFilterPopover('vendor')" class="w-full flex items-center justify-between gap-1.5 px-3 py-2.5 rounded-xl bg-input border border-theme hover:border-theme-strong text-xs font-medium text-sub">
+                        <span id="btn-label-vendor" class="truncate">Vendor</span>
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-muted shrink-0"></i>
+                      </button>
+                      <div id="popover-vendor" class="filter-popover hidden absolute right-0 mt-1.5 w-60 bg-card rounded-xl border border-theme-strong shadow-2xl p-2 z-30 max-h-60 overflow-y-auto space-y-1"></div>
+                    </div>
+
+                    <!-- Status Multi-Filter -->
+                    <div class="relative filter-dropdown-wrapper">
+                      <button type="button" onclick="toggleFilterPopover('status')" class="w-full flex items-center justify-between gap-1.5 px-3 py-2.5 rounded-xl bg-input border border-theme hover:border-theme-strong text-xs font-medium text-sub">
+                        <span id="btn-label-status" class="truncate">Status</span>
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-muted shrink-0"></i>
+                      </button>
+                      <div id="popover-status" class="filter-popover hidden absolute right-0 mt-1.5 w-52 bg-card rounded-xl border border-theme-strong shadow-2xl p-2 z-30 max-h-60 overflow-y-auto space-y-1"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Active Filter Chips & Reset Button -->
+                <div id="active-filter-bar" class="hidden flex-wrap items-center justify-between gap-2 pt-1">
+                  <div id="active-filter-chips" class="flex flex-wrap items-center gap-1.5"></div>
+                  <button onclick="resetAllFilters()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition-colors">
+                    <i data-lucide="filter-x" class="w-3.5 h-3.5"></i>
+                    <span>Reset Filter</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bulk Delete Prominent Action Bar -->
+            <div id="bulk-delete-bar" class="hidden bg-[#7c3aed]/10 dark:bg-[#1b1433] px-4 py-3 rounded-2xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-[#7c3aed]/40">
+              <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-lg bg-[#7c3aed] text-white flex items-center justify-center font-mono text-sm font-bold" id="bulk-selected-count">0</span>
+                <div>
+                  <p class="text-sm font-semibold text-main">Perangkat Dipilih untuk Aksi Massal</p>
+                  <p class="text-xs text-muted">Centang baris lain atau klik tombol hapus untuk menghapus data terpilih secara permanen</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="clearAllSelections()" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-card hover-surface text-main border border-theme transition-colors">
+                  Batal Pilih
+                </button>
+                <button onclick="openBulkDeleteModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white shadow-sm transition-colors">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  <span id="bulk-delete-btn-text">Hapus Terpilih (0)</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Interactive Data Table Container -->
+            <div class="bg-card rounded-2xl border border-theme overflow-hidden">
+              <!-- Table Summary & Page Size Bar -->
+              <div class="px-5 py-3.5 bg-elevated border-b border-theme flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-muted">
+                <div id="table-count-summary">Menampilkan 0 data</div>
+                <div class="flex items-center gap-2">
+                  <label for="page-size-select" class="text-muted">Baris per halaman:</label>
+                  <select id="page-size-select" onchange="changePageSize(this.value)" class="input-theme px-2.5 py-1 rounded-lg font-medium text-xs">
+                    <option value="10" selected>10</option>
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Scrollable Table -->
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-elevated border-b border-theme text-[11px] font-semibold uppercase tracking-wider text-muted select-none">
+                      <th class="py-3.5 pl-4 pr-2 w-10">
+                        <input id="select-all-page" type="checkbox" onchange="toggleSelectAllOnPage(this.checked)" class="w-4 h-4 rounded border-theme text-[#7c3aed] focus:ring-[#7c3aed] cursor-pointer" title="Pilih / Batal Pilih Semua (Halaman Ini)" />
+                      </th>
+                      <th onclick="toggleSort('id')" class="py-3.5 px-3 cursor-pointer hover:text-[#7c3aed] dark:hover:text-[#a78bfa] transition-colors">
+                        <div class="flex items-center gap-1">
+                          <span>ID</span>
+                          <span id="sort-icon-id" class="text-[#7c3aed] dark:text-[#a78bfa]">↓</span>
+                        </div>
+                      </th>
+                      <th onclick="toggleSort('nama_pelanggan')" class="py-3.5 px-3 cursor-pointer hover:text-[#7c3aed] dark:hover:text-[#a78bfa] transition-colors min-w-[210px]">
+                        <div class="flex items-center gap-1">
+                          <span>Pelanggan &amp; Info</span>
+                          <span id="sort-icon-nama_pelanggan" class="text-muted">↕</span>
+                        </div>
+                      </th>
+                      <th onclick="toggleSort('merk')" class="py-3.5 px-3 cursor-pointer hover:text-[#7c3aed] dark:hover:text-[#a78bfa] transition-colors">
+                        <div class="flex items-center gap-1">
+                          <span>Merk</span>
+                          <span id="sort-icon-merk" class="text-muted">↕</span>
+                        </div>
+                      </th>
+                      <th onclick="toggleSort('kategori')" class="py-3.5 px-3 cursor-pointer hover:text-[#7c3aed] dark:hover:text-[#a78bfa] transition-colors">
+                        <div class="flex items-center gap-1">
+                          <span>Kategori</span>
+                          <span id="sort-icon-kategori" class="text-muted">↕</span>
+                        </div>
+                      </th>
+                      <th onclick="toggleSort('serial_number')" class="py-3.5 px-3 cursor-pointer hover:text-[#7c3aed] dark:hover:text-[#a78bfa] transition-colors">
+                        <div class="flex items-center gap-1">
+                          <span>Serial Number</span>
+                          <span id="sort-icon-serial_number" class="text-muted">↕</span>
+                        </div>
+                      </th>
+                      <th onclick="toggleSort('vendor')" class="py-3.5 px-3 cursor-pointer hover:text-[#7c3aed] dark:hover:text-[#a78bfa] transition-colors min-w-[160px]">
+                        <div class="flex items-center gap-1">
+                          <span>Vendor</span>
+                          <span id="sort-icon-vendor" class="text-muted">↕</span>
+                        </div>
+                      </th>
+                      <th onclick="toggleSort('status')" class="py-3.5 px-3 cursor-pointer hover:text-[#7c3aed] dark:hover:text-[#a78bfa] transition-colors">
+                        <div class="flex items-center gap-1">
+                          <span>Status</span>
+                          <span id="sort-icon-status" class="text-muted">↕</span>
+                        </div>
+                      </th>
+                      <th onclick="toggleSort('end_date')" class="py-3.5 px-3 cursor-pointer hover:text-[#7c3aed] dark:hover:text-[#a78bfa] transition-colors min-w-[175px]">
+                        <div class="flex items-center gap-1">
+                          <span>Mulai - Masa Garansi</span>
+                          <span id="sort-icon-end_date" class="text-muted">↕</span>
+                        </div>
+                      </th>
+                      <th class="py-3.5 px-3 min-w-[160px]">Catatan</th>
+                      <th class="py-3.5 pl-3 pr-4 text-right sticky right-0 sticky-action-header">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="inventory-tbody" class="divide-y divide-slate-200 dark:divide-slate-800/70 text-sm">
+                    <!-- Populated dynamically -->
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Pagination Footer -->
+              <div id="pagination-footer" class="px-5 py-3.5 bg-elevated border-t border-theme flex flex-col sm:flex-row items-center justify-between gap-3">
+                <p id="pagination-info" class="text-xs text-muted font-medium">Halaman 1 dari 1</p>
+                <div id="pagination-controls" class="flex items-center gap-1.5">
+                  <!-- Populated dynamically -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- --------------------------------------------------------------- -->
+          <!-- SUB-TAB B: TAMBAH SATUAN (INLINE FORM)                          -->
+          <!-- --------------------------------------------------------------- -->
+          <div id="inv-subtab-add" class="hidden">
+            <div class="bg-card rounded-2xl border border-theme overflow-hidden max-w-4xl">
+              <div class="px-6 py-4 border-b border-theme bg-elevated flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-[#7c3aed]/15 text-[#7c3aed] dark:text-[#a78bfa] border border-[#7c3aed]/25 flex items-center justify-center">
+                  <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-main text-base">Tambah Perangkat Baru (Satuan)</h3>
+                  <p class="text-xs text-muted">Input aset perangkat infrastruktur IT ke database <code class="font-mono text-[#7c3aed] dark:text-violet-300">db_inventory_v1</code></p>
+                </div>
+              </div>
+
+              <form id="inline-add-form" onsubmit="handleInlineAddSubmit(event)" class="p-6 space-y-5">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <!-- Left Column -->
+                  <div class="space-y-4">
+                    <div>
+                      <label for="inline-nama-pelanggan" class="block text-xs font-semibold text-sub mb-1.5">
+                        Nama Pelanggan <span class="text-rose-500">* (Wajib)</span>
+                      </label>
+                      <input id="inline-nama-pelanggan" type="text" required placeholder="Contoh: PT Nusantara Telematika" class="input-theme w-full px-3.5 py-2.5 rounded-xl text-sm" />
+                    </div>
+
+                    <div>
+                      <label for="inline-service-contract" class="block text-xs font-semibold text-sub mb-1.5">
+                        Service Contract <span class="text-muted font-normal">(Opsional)</span>
+                      </label>
+                      <input id="inline-service-contract" type="text" placeholder="Contoh: SC-2026-105" class="input-theme w-full px-3.5 py-2.5 rounded-xl text-sm" />
+                    </div>
+
+                    <div>
+                      <label for="inline-merk" class="block text-xs font-semibold text-sub mb-1.5">
+                        Merk Perangkat <span class="text-rose-500">* (Wajib)</span>
+                      </label>
+                      <select id="inline-merk" required class="input-theme w-full px-3.5 py-2.5 rounded-xl text-sm"></select>
+                    </div>
+
+                    <div>
+                      <label for="inline-kategori" class="block text-xs font-semibold text-sub mb-1.5">
+                        Kategori Perangkat <span class="text-rose-500">* (Wajib)</span>
+                      </label>
+                      <select id="inline-kategori" required class="input-theme w-full px-3.5 py-2.5 rounded-xl text-sm"></select>
+                    </div>
+
+                    <div>
+                      <label for="inline-serial-number" class="block text-xs font-semibold text-sub mb-1.5">
+                        Serial Number (SN) <span class="text-muted font-normal">(Opsional)</span>
+                      </label>
+                      <input id="inline-serial-number" type="text" placeholder="Contoh: FDO24190A1B" class="input-theme w-full px-3.5 py-2.5 rounded-xl text-sm font-mono" />
+                    </div>
+                  </div>
+
+                  <!-- Right Column -->
+                  <div class="space-y-4">
+                    <div>
+                      <label for="inline-vendor" class="block text-xs font-semibold text-sub mb-1.5">
+                        Vendor / Distributor <span class="text-rose-500">* (Wajib)</span>
+                      </label>
+                      <select id="inline-vendor" required class="input-theme w-full px-3.5 py-2.5 rounded-xl text-sm"></select>
+                    </div>
+
+                    <div>
+                      <label for="inline-status" class="block text-xs font-semibold text-sub mb-1.5">
+                        Status Perangkat <span class="text-rose-500">* (Wajib)</span>
+                      </label>
+                      <select id="inline-status" required class="input-theme w-full px-3.5 py-2.5 rounded-xl text-sm"></select>
+                    </div>
+
+                    <div>
+                      <label for="inline-start-date" class="block text-xs font-semibold text-sub mb-1.5">
+                        Tanggal Mulai Langganan (Start Date)
+                      </label>
+                      <input id="inline-start-date" type="date" class="input-theme w-full px-3.5 py-2.5 rounded-xl text-sm" />
+                    </div>
+
+                    <div>
+                      <label for="inline-end-date" class="block text-xs font-semibold text-sub mb-1.5">
+                        Masa Garansi (End Date)
+                      </label>
+                      <input id="inline-end-date" type="date" class="input-theme w-full px-3.5 py-2.5 rounded-xl text-sm" />
+                    </div>
+
+                    <div>
+                      <label for="inline-hostname" class="block text-xs font-semibold text-sub mb-1.5">
+                        Hostname <span class="text-muted font-normal">(Opsional)</span>
+                      </label>
+                      <input id="inline-hostname" type="text" placeholder="Contoh: RTR-JKT-CORE01" class="input-theme w-full px-3.5 py-2.5 rounded-xl text-sm font-mono" />
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <label for="inline-catatan" class="block text-xs font-semibold text-sub mb-1.5">
+                    Catatan <span class="text-muted font-normal">(Opsional)</span>
+                  </label>
+                  <textarea id="inline-catatan" rows="2" placeholder="Informasi lokasi rak, kelengkapan SFP, atau keterangan garansi..." class="input-theme w-full px-3.5 py-2.5 rounded-xl text-sm"></textarea>
+                </div>
+
+                <div class="pt-4 border-t border-theme flex flex-wrap items-center justify-end gap-3">
+                  <button type="button" onclick="resetInlineAddForm()" class="px-4 py-2.5 rounded-xl border border-theme bg-elevated text-sub hover:text-main hover-surface text-sm font-medium transition-colors">
+                    Reset Form
+                  </button>
+                  <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7c3aed] hover:bg-[#6d28d9] text-white text-sm font-semibold shadow-sm shadow-[#7c3aed]/25 transition-colors">
+                    <i data-lucide="save" class="w-4 h-4"></i>
+                    <span>Simpan Perangkat Baru</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- --------------------------------------------------------------- -->
+          <!-- SUB-TAB C: BULK INPUT & UPDATE MASSAL                           -->
+          <!-- --------------------------------------------------------------- -->
+          <div id="inv-subtab-bulk" class="hidden">
+            <div class="bg-card rounded-2xl border border-theme overflow-hidden">
+              <div class="px-6 py-4 border-b border-theme bg-elevated flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 flex items-center justify-center">
+                  <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-main text-base">Bulk Input &amp; Update Massal via Excel / CSV</h3>
+                  <p class="text-xs text-muted">Tambah banyak perangkat sekaligus atau timpa data lama berdasarkan kolom ID</p>
+                </div>
+              </div>
+
+              <div class="p-6 space-y-6">
+                <!-- Step 1: Download Template -->
+                <div class="p-4 sm:p-5 rounded-2xl bg-elevated border border-theme flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div class="space-y-1">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#7c3aed] dark:text-[#a78bfa]">
+                      Langkah 1 &bull; Unduh Template Resmi (.xlsx)
+                    </span>
+                    <p class="text-xs sm:text-sm text-sub leading-relaxed">
+                      File Excel berisi 2 sheet: <code class="font-mono text-xs bg-card text-[#7c3aed] dark:text-violet-300 px-1.5 py-0.5 rounded border border-theme">Template_Inventory</code> (contoh data baru &amp; timpa ID) serta <code class="font-mono text-xs bg-card text-[#7c3aed] dark:text-violet-300 px-1.5 py-0.5 rounded border border-theme">Panduan_Dropdown</code>.
+                    </p>
+                  </div>
+                  <button type="button" onclick="downloadBulkTemplate()" class="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Download Template (.xlsx)</span>
+                  </button>
+                </div>
+
+                <!-- Step 2: Upload File -->
+                <div class="space-y-3">
+                  <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#7c3aed] dark:text-[#a78bfa]">
+                    Langkah 2 &bull; Unggah File yang Sudah Diisi
+                  </span>
+
+                  <label for="bulk-file-input" id="bulk-dropzone" class="flex flex-col items-center justify-center p-8 border-2 border-dashed border-theme-strong hover:border-[#7c3aed] rounded-2xl bg-elevated/60 hover:bg-[#7c3aed]/5 cursor-pointer transition-all text-center">
+                    <div class="w-12 h-12 rounded-2xl bg-[#7c3aed]/15 text-[#7c3aed] dark:text-[#a78bfa] border border-[#7c3aed]/25 flex items-center justify-center mb-3">
+                      <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+                    </div>
+                    <p class="text-sm font-semibold text-main">Klik untuk memilih file atau seret file ke area ini</p>
+                    <p class="text-xs text-muted mt-1">Mendukung format <span class="font-mono font-medium text-sub">.xlsx</span>, <span class="font-mono font-medium text-sub">.xls</span>, dan <span class="font-mono font-medium text-sub">.csv</span></p>
+                    <input id="bulk-file-input" type="file" accept=".xlsx,.xls,.csv" onchange="handleBulkFileSelect(event)" class="hidden" />
+                  </label>
+                </div>
+
+                <!-- Validation Errors Container -->
+                <div id="bulk-error-box" class="hidden p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-600 dark:text-rose-300 space-y-1.5"></div>
+
+                <!-- Preview Table Container -->
+                <div id="bulk-preview-section" class="hidden space-y-4">
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#7c3aed]/10 border border-[#7c3aed]/30 px-4 py-3 rounded-xl">
+                    <p id="bulk-preview-summary" class="text-xs sm:text-sm font-medium text-main"></p>
+                    <span id="bulk-dropdown-sync-note" class="text-[11px] text-[#7c3aed] dark:text-violet-300">Opsi dropdown baru otomatis disinkronkan (Admin)</span>
+                  </div>
+
+                  <div class="border border-theme rounded-xl overflow-x-auto max-h-72">
+                    <table class="w-full text-left border-collapse text-xs">
+                      <thead class="bg-elevated border-b border-theme text-[11px] font-semibold uppercase text-muted sticky top-0">
+                        <tr>
+                          <th class="py-2.5 px-3">Aksi Sistem</th>
+                          <th class="py-2.5 px-3">ID</th>
+                          <th class="py-2.5 px-3">Pelanggan</th>
+                          <th class="py-2.5 px-3">Merk &amp; Kategori</th>
+                          <th class="py-2.5 px-3">Serial Number</th>
+                          <th class="py-2.5 px-3">Vendor</th>
+                          <th class="py-2.5 px-3">Status</th>
+                          <th class="py-2.5 px-3">Garansi</th>
+                        </tr>
+                      </thead>
+                      <tbody id="bulk-preview-tbody" class="divide-y divide-slate-200 dark:divide-slate-800/70"></tbody>
+                    </table>
+                  </div>
+
+                  <div class="flex items-center justify-end gap-3 pt-2">
+                    <button type="button" onclick="resetBulkUploader()" class="px-4 py-2.5 rounded-xl border border-theme bg-elevated text-sub hover:text-main text-sm font-medium">
+                      Batal
+                    </button>
+                    <button id="btn-commit-bulk" type="button" onclick="commitBulkImport()" disabled class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7c3aed] hover:bg-[#6d28d9] disabled:opacity-40 disabled:pointer-events-none text-white text-sm font-semibold shadow-sm transition-colors">
+                      <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                      <span>Proses &amp; Simpan Bulk Data</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- VIEW 3: ADMIN SETTING (ADMIN POV ONLY)                            -->
+        <!-- ================================================================= -->
+        <section id="view-admin-setting" class="hidden space-y-6">
+          <!-- Admin Setting Header & Section Tabs -->
+          <div class="bg-card p-4 sm:p-5 rounded-2xl border border-theme flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-xl bg-[#7c3aed]/15 text-[#7c3aed] dark:text-[#a78bfa] border border-[#7c3aed]/25 flex items-center justify-center shrink-0">
+                <i data-lucide="settings-2" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-main text-base">Konfigurasi Sistem &amp; Master Data (Admin Setting)</h3>
+                <p class="text-xs text-muted mt-0.5">Kelola arsitektur penyimpanan terpisah, migrasi SQL, dan variabel dropdown aplikasi</p>
+              </div>
+            </div>
+
+            <!-- Section Tabs -->
+            <div class="bg-elevated p-1 rounded-xl border border-theme flex flex-wrap items-center gap-1 self-start lg:self-center">
+              <button type="button" id="admin-tab-btn-storage" onclick="switchAdminSettingTab('storage')" class="admin-tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all bg-[#7c3aed] text-white shadow-xs">
+                <i data-lucide="database" class="w-3.5 h-3.5"></i>
+                <span>Arsitektur Storage &amp; Database</span>
+              </button>
+              <button type="button" id="admin-tab-btn-dropdowns" onclick="switchAdminSettingTab('dropdowns')" class="admin-tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all text-sub hover:text-main">
+                <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                <span>Manajemen Variabel Dropdown</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- --------------------------------------------------------------- -->
+          <!-- ADMIN TAB 1: ARSITEKTUR STORAGE & DATABASE                       -->
+          <!-- --------------------------------------------------------------- -->
+          <div id="admin-section-storage" class="space-y-6">
+            <div class="bg-card p-6 rounded-2xl border border-theme space-y-6">
+              <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-theme">
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-2.5">
+                    <h4 class="font-bold text-main text-base">Arsitektur Penyimpanan Terpisah (Separated Stores)</h4>
+                    <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                      Terisolasi &amp; Sinkron
+                    </span>
+                  </div>
+                  <p class="text-xs sm:text-sm text-muted">
+                    Data utama inventory (<code class="font-mono text-xs text-[#7c3aed] dark:text-violet-300">db_inventory_v1</code>) dan master dropdown (<code class="font-mono text-xs text-[#7c3aed] dark:text-violet-300">db_dropdown_v1</code>) disimpan terpisah agar siap diekspor ke Excel maupun SQL.
+                  </p>
+                </div>
+
+                <!-- Backend Switcher (Dev Excel vs Prod SQL) -->
+                <div class="bg-elevated p-1.5 rounded-xl border border-theme grid grid-cols-2 gap-1.5 shrink-0 w-full sm:w-auto">
+                  <button id="mode-btn-excel" type="button" onclick="setStorageInspectionMode('excel')" class="flex items-center justify-center gap-2 py-2 px-4 rounded-lg text-xs font-semibold transition-all bg-[#7c3aed] text-white shadow-xs">
+                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                    <span>Dev (Excel .xlsx)</span>
+                  </button>
+                  <button id="mode-btn-sql" type="button" onclick="setStorageInspectionMode('sql')" class="flex items-center justify-center gap-2 py-2 px-4 rounded-lg text-xs font-semibold transition-all text-sub hover:text-main">
+                    <i data-lucide="database" class="w-3.5 h-3.5"></i>
+                    <span>Prod (SQL / SQLite)</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Dynamic Live Store Inspector Grid -->
+              <div id="storage-inspector-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- Populated dynamically by JS -->
+              </div>
+
+              <!-- SQL Schema Preview Panel -->
+              <div class="bg-elevated border border-theme rounded-2xl overflow-hidden">
+                <div class="px-4 py-3 bg-card border-b border-theme flex items-center justify-between">
+                  <span class="text-xs font-semibold text-sub flex items-center gap-2">
+                    <i data-lucide="terminal" class="w-4 h-4 text-[#7c3aed] dark:text-[#a78bfa]"></i>
+                    <span>Pratinjau Skema Tabel SQL (<code class="font-mono text-[#7c3aed] dark:text-violet-300">inventory_main</code> &amp; <code class="font-mono text-[#7c3aed] dark:text-violet-300">master_dropdown</code>)</span>
+                  </span>
+                  <span class="text-[11px] font-mono text-muted">SQLite / PostgreSQL Ready</span>
+                </div>
+                <pre id="sql-schema-preview" class="p-4 text-xs font-mono text-sub overflow-x-auto leading-relaxed"></pre>
+              </div>
+
+              <!-- Database Operations & Testing Tools -->
+              <div class="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-theme">
+                <p class="text-xs text-muted">
+                  Gunakan aksi berikut untuk mengunduh migrasi SQL, memuat ulang 15 data simulasi, atau mengosongkan tabel inventory.
+                </p>
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <button type="button" onclick="exportSqlDump()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-[#7c3aed] hover:bg-[#6d28d9] text-white shadow-sm shadow-[#7c3aed]/25 transition-colors">
+                    <i data-lucide="file-code-2" class="w-4 h-4"></i>
+                    <span>Export SQL Dump (.sql)</span>
+                  </button>
+                  <button type="button" onclick="openConfirmActionModal('dummy')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-elevated hover-surface text-amber-600 dark:text-amber-300 border border-theme transition-colors">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    <span>Muat 15 Data Dummy</span>
+                  </button>
+                  <button type="button" onclick="openConfirmActionModal('reset')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-300 border border-rose-500/30 transition-colors">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span>Reset Semua Data</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- --------------------------------------------------------------- -->
+          <!-- ADMIN TAB 2: MANAJEMEN VARIABEL DROPDOWN                        -->
+          <!-- --------------------------------------------------------------- -->
+          <div id="admin-section-dropdowns" class="hidden space-y-6">
+            <div class="bg-card p-5 rounded-2xl border border-theme flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div class="flex items-start gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 flex items-center justify-center shrink-0">
+                  <i data-lucide="layers" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h4 class="font-bold text-main text-base">Database Variabel Dropdown Terpisah</h4>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-medium bg-[#7c3aed]/15 text-[#7c3aed] dark:text-violet-300 border border-[#7c3aed]/30">localStorage: db_dropdown_v1</span>
+                  </div>
+                  <p class="text-xs sm:text-sm text-muted mt-1">
+                    Kelola opsi pilihan untuk formulir perangkat dan validasi template Excel. Perubahan langsung tersinkronisasi ke seluruh form input dan filter.
+                  </p>
+                </div>
+              </div>
+
+              <button type="button" onclick="exportDropdownExcel()" class="self-start md:self-center inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors shrink-0">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Download db_dropdown.xlsx</span>
+              </button>
+            </div>
+
+            <!-- 4 Dropdown Master Cards -->
+            <div id="dropdown-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: ROLE / POV SWITCH MODAL (OPENED FROM HEADER POV BADGE)       -->
+  <!-- ===================================================================== -->
+  <div id="modal-pov-switch" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-xs overflow-y-auto">
+    <div class="bg-card w-full max-w-lg rounded-2xl shadow-2xl border border-theme overflow-hidden my-auto">
+      <div class="px-6 py-4 border-b border-theme bg-elevated flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-[#7c3aed]/15 text-[#7c3aed] dark:text-[#a78bfa] border border-[#7c3aed]/25 flex items-center justify-center">
+            <i data-lucide="users" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-main text-base">Pilih Point of View (POV)</h3>
+            <p class="text-xs text-muted">Beralih peran untuk mengatur cakupan menu dan hak akses</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeModal('modal-pov-switch')" class="p-2 rounded-xl text-muted hover:text-main hover-surface transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-3.5">
+        <!-- Option 1: User (CAR) -->
+        <button
+          id="pov-card-user"
+          type="button"
+          onclick="selectPOVFromModal('user')"
+          class="w-full text-left p-4 rounded-2xl border-2 transition-all flex items-start gap-3.5 bg-elevated hover-surface"
+        >
+          <div class="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/25 flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="user-check" class="w-5 h-5"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-main text-sm">User (CAR — Customer Account Rep)</span>
+              <span id="pov-check-user" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/30">
+                Aktif
+              </span>
+            </div>
+            <p class="text-xs text-muted mt-1 leading-relaxed">
+              Menampilkan menu <strong class="text-sub">Dashboard &amp; Analisa</strong> dan <strong class="text-sub">Data Inventory</strong>. Dapat melakukan <strong class="text-sky-600 dark:text-sky-400">CRUD penuh khusus pada Data Inventory</strong> (Tambah, Edit, Hapus, Bulk Input/Delete, Export), tanpa akses ke pengaturan sistem &amp; master dropdown.
+            </p>
+          </div>
+        </button>
+
+        <!-- Option 2: Admin -->
+        <button
+          id="pov-card-admin"
+          type="button"
+          onclick="selectPOVFromModal('admin')"
+          class="w-full text-left p-4 rounded-2xl border-2 transition-all flex items-start gap-3.5 bg-elevated hover-surface"
+        >
+          <div class="w-10 h-10 rounded-xl bg-[#7c3aed]/15 text-[#7c3aed] dark:text-[#a78bfa] border border-[#7c3aed]/25 flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-main text-sm">Admin (System Administrator)</span>
+              <span id="pov-check-admin" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#7c3aed]/15 text-[#7c3aed] dark:text-violet-300 border border-[#7c3aed]/30">
+                Aktif
+              </span>
+            </div>
+            <p class="text-xs text-muted mt-1 leading-relaxed">
+              Akses penuh seluruh fitur: <strong class="text-sub">Dashboard &amp; Analisa</strong>, <strong class="text-sub">CRUD Data Inventory</strong>, serta menu tambahan <strong class="text-[#7c3aed] dark:text-[#a78bfa]">Admin Setting</strong> (Arsitektur Storage, SQL Dump, Reset/Dummy Data, dan Manajemen Variabel Dropdown).
+            </p>
+          </div>
+        </button>
+      </div>
+
+      <div class="px-6 py-3.5 border-t border-theme bg-elevated flex items-center justify-end">
+        <button type="button" onclick="closeModal('modal-pov-switch')" class="px-4 py-2 rounded-xl border border-theme bg-card text-sub hover:text-main text-xs sm:text-sm font-medium">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: TAMBAH / EDIT PERANGKAT                                      -->
+  <!-- ===================================================================== -->
+  <div id="modal-device-form" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-xs overflow-y-auto">
+    <div class="bg-card w-full max-w-2xl rounded-2xl shadow-2xl border border-theme overflow-hidden my-auto">
+      <div class="px-6 py-4 border-b border-theme flex items-center justify-between bg-elevated">
+        <div class="flex items-center gap-2.5">
+          <div id="device-modal-icon" class="w-9 h-9 rounded-xl bg-[#7c3aed]/15 text-[#7c3aed] dark:text-[#a78bfa] border border-[#7c3aed]/25 flex items-center justify-center">
+            <i data-lucide="plus-circle" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 id="device-modal-title" class="font-bold text-main text-base">Tambah Perangkat Baru</h3>
+            <p id="device-modal-subtitle" class="text-xs text-muted">Isi detail aset perangkat jaringan atau server pelanggan</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeModal('modal-device-form')" class="p-2 rounded-xl text-muted hover:text-main hover-surface transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="device-form" onsubmit="handleDeviceFormSubmit(event)" class="p-6 space-y-4">
+        <input type="hidden" id="form-edit-id" value="" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Left Column -->
+          <div class="space-y-4">
+            <div>
+              <label for="form-nama-pelanggan" class="block text-xs font-semibold text-sub mb-1">
+                Nama Pelanggan <span class="text-rose-500">* (Wajib)</span>
+              </label>
+              <input id="form-nama-pelanggan" type="text" required placeholder="Contoh: PT Nusantara Telematika" class="input-theme w-full px-3.5 py-2.5 rounded-xl text-sm" />
+            </div>
+
+            <div>
+              <label for="form-service-contract" class="block text-xs font-semibold text-sub mb-1">
+                Service Contract <span class="text-muted font-normal">(Opsional)</span>
+              </label>
+              <input id="form-service-contract" type="text" placeholder="Contoh: SC-2026-001" class="input-theme w-full px-3.5 py-2.5 rounded-xl text-sm" />
+            </div>
+
+            <div>
+              <label for="form-merk" class="block text-xs font-semibold text-sub mb-1">
+                Merk Perangkat <span class="text-rose-500">* (Wajib)</span>
+              </label>
+              <select id="form-merk" required class="input-theme w-full px-3.5 py-2.5 rounded-xl text-sm"></select>
+            </div>
+
+            <div>
+              <label for="form-kategori" class="block text-xs font-semibold text-sub mb-1">
+                Kategori Perangkat <span class="text-rose-500">* (Wajib)</span>
+              </label>
+              <select id="form-kategori" required class="input-theme w-full px-3.5 py-2.5 rounded-xl text-sm"></select>
+            </div>
+
+            <div>
+              <label for="form-serial-number" class="block text-xs font-semibold text-sub mb-1">
+                Serial Number (SN) <span class="text-muted font-normal">(Opsional)</span>
+              </label>
+              <input id="form-serial-number" type="text" placeholder="Contoh: FDO24190A1B" class="input-theme w-full px-3.5 py-2.5 rounded-xl text-sm font-mono" />
+            </div>
+          </div>
+
+          <!-- Right Column -->
+          <div class="space-y-4">
+            <div>
+              <label for="form-vendor" class="block text-xs font-semibold text-sub mb-1">
+                Vendor / Distributor <span class="text-rose-500">* (Wajib)</span>
+              </label>
+              <select id="form-vendor" required class="input-theme w-full px-3.5 py-2.5 rounded-xl text-sm"></select>
+            </div>
+
+            <div>
+              <label for="form-status" class="block text-xs font-semibold text-sub mb-1">
+                Status Perangkat <span class="text-rose-500">* (Wajib)</span>
+              </label>
+              <select id="form-status" required class="input-theme w-full px-3.5 py-2.5 rounded-xl text-sm"></select>
+            </div>
+
+            <div>
+              <label for="form-start-date" class="block text-xs font-semibold text-sub mb-1">
+                Tanggal Mulai Langganan (Start Date)
+              </label>
+              <input id="form-start-date" type="date" class="input-theme w-full px-3.5 py-2.5 rounded-xl text-sm" />
+            </div>
+
+            <div>
+              <label for="form-end-date" class="block text-xs font-semibold text-sub mb-1">
+                Masa Garansi (End Date)
+              </label>
+              <input id="form-end-date" type="date" class="input-theme w-full px-3.5 py-2.5 rounded-xl text-sm" />
+            </div>
+
+            <div>
+              <label for="form-hostname" class="block text-xs font-semibold text-sub mb-1">
+                Hostname <span class="text-muted font-normal">(Opsional)</span>
+              </label>
+              <input id="form-hostname" type="text" placeholder="Contoh: RTR-JKT-CORE01" class="input-theme w-full px-3.5 py-2.5 rounded-xl text-sm font-mono" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label for="form-catatan" class="block text-xs font-semibold text-sub mb-1">
+            Catatan <span class="text-muted font-normal">(Opsional)</span>
+          </label>
+          <textarea id="form-catatan" rows="2" placeholder="Informasi lokasi rak, kelengkapan SFP, atau keterangan garansi..." class="input-theme w-full px-3.5 py-2 rounded-xl text-sm"></textarea>
+        </div>
+
+        <div class="pt-3 border-t border-theme flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeModal('modal-device-form')" class="px-4 py-2.5 rounded-xl border border-theme bg-elevated text-sub hover:text-main text-sm font-medium transition-colors">
+            Batal
+          </button>
+          <button type="submit" id="device-form-submit-btn" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#7c3aed] hover:bg-[#6d28d9] text-white text-sm font-semibold shadow-sm transition-colors">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Simpan Perangkat</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: KONFIRMASI HAPUS (SATUAN / BULK / RESET / DUMMY)             -->
+  <!-- ===================================================================== -->
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-xs overflow-y-auto">
+    <div class="bg-card w-full max-w-lg rounded-2xl shadow-2xl border border-theme overflow-hidden my-auto">
+      <div class="p-6 space-y-4">
+        <div class="flex items-start gap-3.5">
+          <div id="confirm-modal-icon-wrap" class="w-11 h-11 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25 flex items-center justify-center shrink-0">
+            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+          </div>
+          <div class="space-y-1">
+            <h3 id="confirm-modal-title" class="font-bold text-main text-base">Konfirmasi Tindakan</h3>
+            <p id="confirm-modal-desc" class="text-sm text-sub leading-relaxed"></p>
+          </div>
+        </div>
+
+        <!-- Optional List Preview for Bulk Delete -->
+        <div id="confirm-modal-list" class="hidden max-h-48 overflow-y-auto rounded-xl border border-theme bg-elevated p-3 text-xs space-y-1.5"></div>
+      </div>
+
+      <div class="px-6 py-3.5 border-t border-theme bg-elevated flex items-center justify-end gap-2.5">
+        <button type="button" onclick="closeModal('modal-confirm')" class="px-4 py-2 rounded-xl border border-theme bg-card text-sub hover:text-main text-sm font-medium">
+          Batal
+        </button>
+        <button id="confirm-modal-action-btn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold shadow-xs transition-colors">
+          Ya, Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOAST NOTIFICATION CONTAINER                                          -->
+  <!-- ===================================================================== -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION JAVASCRIPT (ES6+ MODULAR ARCHITECTURE)                    -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS & STORAGE KEYS
+    // =========================================================================
+    const STORAGE_KEY_DROPDOWN = 'db_dropdown_v1';
+    const STORAGE_KEY_INVENTORY = 'db_inventory_v1';
+    const STORAGE_KEY_POV = 'db_active_pov_v1';
+    const STORAGE_KEY_THEME = 'db_theme_v1';
+
+    const DROPDOWN_CATEGORIES = ['merk', 'kategori', 'vendor', 'status'];
+    const TEMPLATE_COLUMNS = [
+      'id',
+      'nama_pelanggan',
+      'service_contract',
+      'merk',
+      'kategori',
+      'serial_number',
+      'vendor',
+      'status',
+      'start_date',
+      'end_date',
+      'hostname',
+      'catatan',
+    ];
+
+    const DEFAULT_DROPDOWNS = {
+      merk: ['Cisco', 'Dell', 'Ubiquiti', 'MikroTik', 'Fortinet', 'HPE'],
+      kategori: ['Router', 'Firewall', 'Server', 'Switch', 'Access Point'],
+      vendor: [
+        'PT Synnex Metrodata',
+        'PT Ingram Micro',
+        'PT Citraweb',
+        'PT Westcon Indonesia',
+      ],
+      status: ['Digunakan', 'Stock', 'Maintenance / RMA', 'Rusak'],
+    };
+
+    // =========================================================================
+    // 2. DATE & NORMALIZATION UTILITIES
+    // =========================================================================
+    function formatDateISO(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDaysISO(baseDate, offsetDays) {
+      const copy = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate());
+      copy.setDate(copy.getDate() + offsetDays);
+      return formatDateISO(copy);
+    }
+
+    function getCurrentTimestamp() {
+      const now = new Date();
+      const timePart = now.toTimeString().split(' ')[0];
+      return `${formatDateISO(now)} ${timePart}`;
+    }
+
+    function getDaysRemaining(endDateStr) {
+      if (!endDateStr) return null;
+      const parts = String(endDateStr).slice(0, 10).split('-');
+      if (parts.length !== 3) return null;
+      const end = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      if (isNaN(end.getTime())) return null;
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const diffMs = end.getTime() - today.getTime();
+      return Math.round(diffMs / (1000 * 60 * 60 * 24));
+    }
+
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizeText(val) {
+      if (val === null || val === undefined) return '';
+      let s = String(val).trim();
+      if (s.endsWith('.0') && /^\d+$/.test(s.slice(0, -2))) {
+        s = s.slice(0, -2);
+      }
+      return s;
+    }
+
+    function normalizeDateInput(val) {
+      if (val === null || val === undefined || String(val).trim() === '') return '';
+      if (typeof val === 'number') {
+        const utcDays = Math.floor(val - 25569);
+        const dateInfo = new Date(utcDays * 86400 * 1000);
+        if (!isNaN(dateInfo.getTime())) {
+          return dateInfo.toISOString().slice(0, 10);
+        }
+      }
+      const str = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+        return str.slice(0, 10);
+      }
+      const parsed = new Date(str);
+      if (!isNaN(parsed.getTime())) {
+        return formatDateISO(parsed);
+      }
+      return str;
+    }
+
+    function parseRowId(val) {
+      if (val === null || val === undefined) return null;
+      const s = String(val).trim();
+      if (!s || !/^\d+(\.\d+)?$/.test(s)) return null;
+      const num = Math.floor(Number(s));
+      return num > 0 ? num : null;
+    }
+
+    function getNextInventoryId() {
+      if (state.inventory.length === 0) return 1;
+      return state.inventory.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1;
+    }
+
+    // =========================================================================
+    // 3. REALISTIC INDONESIAN DUMMY DATA GENERATOR (15 ITEMS)
+    // =========================================================================
+    function generateDefaultDummyInventory() {
+      const today = new Date();
+      const ts = getCurrentTimestamp();
+      return [
+        {
+          id: 1,
+          nama_pelanggan: 'PT Nusantara Telematika',
+          service_contract: 'SC-2025-001',
+          merk: 'Cisco',
+          kategori: 'Router',
+          serial_number: 'FDO24190A1B',
+          vendor: 'PT Synnex Metrodata',
+          status: 'Digunakan',
+          start_date: addDaysISO(today, -750),
+          end_date: addDaysISO(today, -20),
+          hostname: 'RTR-JKT-CORE01',
+          catatan: 'Garansi sudah expired - perlu renewal SmartNet',
+          created_at: ts,
+        },
+        {
+          id: 2,
+          nama_pelanggan: 'PT Bank Nusantara Sejahtera',
+          service_contract: 'SC-2025-014',
+          merk: 'Fortinet',
+          kategori: 'Firewall',
+          serial_number: 'FGT60F20249981',
+          vendor: 'PT Ingram Micro',
+          status: 'Digunakan',
+          start_date: addDaysISO(today, -715),
+          end_date: addDaysISO(today, 15),
+          hostname: 'FW-HQ-EDGE01',
+          catatan: 'Sisa garansi kurang dari 30 hari (HA Primary)',
+          created_at: ts,
+        },
+        {
+          id: 3,
+          nama_pelanggan: 'PT Maju Logistik Indonesia',
+          service_contract: 'SC-2026-008',
+          merk: 'Dell',
+          kategori: 'Server',
+          serial_number: '9H2K3L4X',
+          vendor: 'PT Synnex Metrodata',
+          status: 'Digunakan',
+          start_date: addDaysISO(today, -685),
+          end_date: addDaysISO(today, 45),
+          hostname: 'SRV-DC-PROD01',
+          catatan: 'PowerEdge R650 - segmen database ERP',
+          created_at: ts,
+        },
+        {
+          id: 4,
+          nama_pelanggan: 'CV Karya Digital Mandiri',
+          service_contract: 'SC-2026-019',
+          merk: 'MikroTik',
+          kategori: 'Router',
+          serial_number: 'HE808123456',
+          vendor: 'PT Citraweb',
+          status: 'Digunakan',
+          start_date: addDaysISO(today, -240),
+          end_date: addDaysISO(today, 125),
+          hostname: 'RTR-BDG-BR01',
+          catatan: 'CCR2004-1G-12S+2XS BGP Peering',
+          created_at: ts,
+        },
+        {
+          id: 5,
+          nama_pelanggan: 'PT Global Retailindo',
+          service_contract: 'SC-2026-022',
+          merk: 'Ubiquiti',
+          kategori: 'Switch',
+          serial_number: '74ACB9112233',
+          vendor: 'PT Citraweb',
+          status: 'Digunakan',
+          start_date: addDaysISO(today, -200),
+          end_date: addDaysISO(today, 530),
+          hostname: 'SW-SBY-DIST01',
+          catatan: 'UniFi Pro 48 PoE Lantai 2',
+          created_at: ts,
+        },
+        {
+          id: 6,
+          nama_pelanggan: 'Internal Warehouse (Gudang Pusat)',
+          service_contract: '',
+          merk: 'Cisco',
+          kategori: 'Switch',
+          serial_number: 'JAE25190XYZ',
+          vendor: 'PT Synnex Metrodata',
+          status: 'Stock',
+          start_date: addDaysISO(today, -90),
+          end_date: addDaysISO(today, 1005),
+          hostname: '',
+          catatan: 'Unit cadangan proyek ekspansi Q4',
+          created_at: ts,
+        },
+        {
+          id: 7,
+          nama_pelanggan: 'Internal Warehouse (Gudang Pusat)',
+          service_contract: '',
+          merk: 'Dell',
+          kategori: 'Server',
+          serial_number: '7M9P2Q1W',
+          vendor: 'PT Ingram Micro',
+          status: 'Stock',
+          start_date: addDaysISO(today, -60),
+          end_date: addDaysISO(today, 1035),
+          hostname: '',
+          catatan: 'Belum dialokasikan ke pelanggan',
+          created_at: ts,
+        },
+        {
+          id: 8,
+          nama_pelanggan: 'PT Energi Prima Persada',
+          service_contract: 'SC-2025-045',
+          merk: 'Fortinet',
+          kategori: 'Firewall',
+          serial_number: 'FGT100F887766',
+          vendor: 'PT Ingram Micro',
+          status: 'Maintenance / RMA',
+          start_date: addDaysISO(today, -765),
+          end_date: addDaysISO(today, -35),
+          hostname: 'FW-MKS-SITE02',
+          catatan: 'Unit ditarik untuk proses RMA vendor',
+          created_at: ts,
+        },
+        {
+          id: 9,
+          nama_pelanggan: 'PT Solusi Finansial Asia',
+          service_contract: 'SC-2026-031',
+          merk: 'Cisco',
+          kategori: 'Firewall',
+          serial_number: 'JMX2440L09P',
+          vendor: 'PT Synnex Metrodata',
+          status: 'Digunakan',
+          start_date: addDaysISO(today, -180),
+          end_date: addDaysISO(today, 550),
+          hostname: 'FW-JKT-DC02',
+          catatan: 'Firepower 1120 DC Cyber Lt. 3',
+          created_at: ts,
+        },
+        {
+          id: 10,
+          nama_pelanggan: 'PT Media Kreatif Nusantara',
+          service_contract: '',
+          merk: 'MikroTik',
+          kategori: 'Router',
+          serial_number: 'HD909654321',
+          vendor: 'PT Citraweb',
+          status: 'Rusak',
+          start_date: addDaysISO(today, -1100),
+          end_date: addDaysISO(today, -370),
+          hostname: 'RTR-YGY-OLD01',
+          catatan: 'Port SFP+ mati akibat lonjakan listrik',
+          created_at: ts,
+        },
+        {
+          id: 11,
+          nama_pelanggan: 'PT Pelabuhan Samudera Raya',
+          service_contract: 'SC-2026-050',
+          merk: 'HPE',
+          kategori: 'Server',
+          serial_number: 'SGH123X99A',
+          vendor: 'PT Westcon Indonesia',
+          status: 'Digunakan',
+          start_date: addDaysISO(today, -110),
+          end_date: addDaysISO(today, 985),
+          hostname: 'SRV-SMG-APP01',
+          catatan: 'ProLiant DL380 Gen11 Virtualization Host',
+          created_at: ts,
+        },
+        {
+          id: 12,
+          nama_pelanggan: 'PT Rumah Sakit Sehat Sentosa',
+          service_contract: 'SC-2026-061',
+          merk: 'Ubiquiti',
+          kategori: 'Access Point',
+          serial_number: '68D79A445566',
+          vendor: 'PT Citraweb',
+          status: 'Digunakan',
+          start_date: addDaysISO(today, -95),
+          end_date: addDaysISO(today, 270),
+          hostname: 'AP-LT3-IGD',
+          catatan: 'U6 Enterprise Gedung Rawat Inap',
+          created_at: ts,
+        },
+        {
+          id: 13,
+          nama_pelanggan: 'PT Tambang Mineral Borneo',
+          service_contract: 'SC-2026-072',
+          merk: 'Cisco',
+          kategori: 'Router',
+          serial_number: 'FCW2310G08K',
+          vendor: 'PT Synnex Metrodata',
+          status: 'Digunakan',
+          start_date: addDaysISO(today, -75),
+          end_date: addDaysISO(today, 655),
+          hostname: 'RTR-BPN-SITE01',
+          catatan: 'ISR 4331 SD-WAN Balikpapan',
+          created_at: ts,
+        },
+        {
+          id: 14,
+          nama_pelanggan: 'Internal Warehouse (Gudang Surabaya)',
+          service_contract: '',
+          merk: 'MikroTik',
+          kategori: 'Switch',
+          serial_number: '',
+          vendor: 'PT Citraweb',
+          status: 'Stock',
+          start_date: addDaysISO(today, -30),
+          end_date: addDaysISO(today, 335),
+          hostname: '',
+          catatan: 'CRS326-24G-2S+RM unit cadangan cabang timur',
+          created_at: ts,
+        },
+        {
+          id: 15,
+          nama_pelanggan: 'PT Telekomunikasi Akses Cepat',
+          service_contract: 'SC-2026-088',
+          merk: 'Dell',
+          kategori: 'Server',
+          serial_number: '4K8L1M2N',
+          vendor: 'PT Ingram Micro',
+          status: 'Digunakan',
+          start_date: addDaysISO(today, -20),
+          end_date: addDaysISO(today, 1075),
+          hostname: 'SRV-JKT-CORE02',
+          catatan: '',
+          created_at: ts,
+        },
+      ];
+    }
+
+    // =========================================================================
+    // 4. APPLICATION STATE & SEPARATED STORAGE REPOSITORY
+    // =========================================================================
+    const state = {
+      theme: 'dark',                // 'dark' | 'light'
+      pov: 'user',                  // 'user' (CAR - default) | 'admin'
+      activeView: 'dashboard',      // 'dashboard' | 'inventory' | 'admin-setting'
+      inventorySubTab: 'list',      // 'list' | 'add' | 'bulk'
+      adminSettingTab: 'storage',   // 'storage' | 'dropdowns'
+      storageMode: 'excel',         // 'excel' | 'sql'
+      dropdowns: {},
+      inventory: [],
+      filters: {
+        search: '',
+        warranty: 'all',
+        merk: [],
+        kategori: [],
+        vendor: [],
+        status: [],
+      },
+      sort: {
+        field: 'id',
+        direction: 'desc',
+      },
+      pagination: {
+        page: 1,
+        pageSize: 10,
+      },
+      selectedIds: new Set(),
+      bulkParsedRows: [],
+      charts: {},
+    };
+
+    function initStorage() {
+      // Restore saved theme
+      const savedTheme = localStorage.getItem(STORAGE_KEY_THEME);
+      if (savedTheme === 'light' || savedTheme === 'dark') {
+        state.theme = savedTheme;
+      }
+
+      // Restore saved POV (default 'user' = User (CAR))
+      const savedPov = localStorage.getItem(STORAGE_KEY_POV);
+      if (savedPov === 'user' || savedPov === 'admin') {
+        state.pov = savedPov;
+      }
+
+      // 1. Load or seed separated dropdown store (db_dropdown_v1)
+      const rawDropdown = localStorage.getItem(STORAGE_KEY_DROPDOWN);
+      if (rawDropdown) {
+        try {
+          const parsed = JSON.parse(rawDropdown);
+          state.dropdowns = {};
+          DROPDOWN_CATEGORIES.forEach((cat) => {
+            state.dropdowns[cat] = Array.isArray(parsed[cat])
+              ? parsed[cat]
+              : [...DEFAULT_DROPDOWNS[cat]];
+          });
+        } catch {
+          state.dropdowns = JSON.parse(JSON.stringify(DEFAULT_DROPDOWNS));
+          saveDropdownStore();
+        }
+      } else {
+        state.dropdowns = JSON.parse(JSON.stringify(DEFAULT_DROPDOWNS));
+        saveDropdownStore();
+      }
+
+      // 2. Load or seed separated main inventory store (db_inventory_v1)
+      const rawInventory = localStorage.getItem(STORAGE_KEY_INVENTORY);
+      if (rawInventory !== null) {
+        try {
+          const parsed = JSON.parse(rawInventory);
+          if (Array.isArray(parsed)) {
+            let migrated = false;
+            state.inventory = parsed.map((item, idx) => {
+              if (item.id === undefined || item.id === null) {
+                migrated = true;
+                const extractedNum = String(item.cid || '').match(/(\d+)/);
+                const numericId = extractedNum ? parseInt(extractedNum[1], 10) : idx + 1;
+                const { cid, ...rest } = item;
+                return { id: numericId, ...rest };
+              }
+              return { ...item, id: Number(item.id) };
+            });
+            if (migrated) saveInventoryStore();
+          } else {
+            state.inventory = [];
+          }
+        } catch {
+          state.inventory = generateDefaultDummyInventory();
+          saveInventoryStore();
+        }
+      } else {
+        state.inventory = generateDefaultDummyInventory();
+        saveInventoryStore();
+      }
+    }
+
+    function saveDropdownStore() {
+      localStorage.setItem(STORAGE_KEY_DROPDOWN, JSON.stringify(state.dropdowns));
+      updateStorageInspectorUI();
+    }
+
+    function saveInventoryStore() {
+      localStorage.setItem(STORAGE_KEY_INVENTORY, JSON.stringify(state.inventory));
+      document.getElementById('sidebar-inv-badge').textContent = state.inventory.length;
+      updateStorageInspectorUI();
+    }
+
+    // =========================================================================
+    // 5. DUAL THEME ENGINE (DARK MODE & LIGHT MODE)
+    // =========================================================================
+    function applyTheme(themeName, reRenderCharts = true) {
+      state.theme = themeName === 'light' ? 'light' : 'dark';
+      localStorage.setItem(STORAGE_KEY_THEME, state.theme);
+
+      const htmlEl = document.documentElement;
+      if (state.theme === 'dark') {
+        htmlEl.classList.add('dark');
+      } else {
+        htmlEl.classList.remove('dark');
+      }
+
+      const toggleBtn = document.getElementById('theme-toggle-btn');
+      if (toggleBtn) {
+        if (state.theme === 'dark') {
+          toggleBtn.innerHTML = `<i data-lucide="sun" class="w-4 h-4 text-amber-400"></i><span class="hidden md:inline">Light Mode</span>`;
+        } else {
+          toggleBtn.innerHTML = `<i data-lucide="moon" class="w-4 h-4 text-[#7c3aed]"></i><span class="hidden md:inline">Dark Mode</span>`;
+        }
+        lucide.createIcons({ root: toggleBtn });
+      }
+
+      if (reRenderCharts && state.activeView === 'dashboard') {
+        renderCharts(state.inventory);
+      }
+    }
+
+    function toggleTheme() {
+      const next = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(next, true);
+      showToast(`Tema diubah ke ${next === 'dark' ? 'Dark Mode' : 'Light Mode'}.`, 'info');
+    }
+
+    // =========================================================================
+    // 6. TOAST NOTIFICATION SYSTEM
+    // =========================================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const id = 'toast-' + Date.now() + Math.random().toString(36).slice(2, 6);
+
+      const palettes = {
+        success: {
+          bg: 'bg-card border-emerald-500/40 text-main',
+          iconBg: 'bg-emerald-500/15 text-emerald-500',
+          icon: 'check-circle-2',
+        },
+        error: {
+          bg: 'bg-card border-rose-500/40 text-main',
+          iconBg: 'bg-rose-500/15 text-rose-500',
+          icon: 'alert-circle',
+        },
+        info: {
+          bg: 'bg-card border-[#7c3aed]/50 text-main',
+          iconBg: 'bg-[#7c3aed]/15 text-[#7c3aed] dark:text-[#a78bfa]',
+          icon: 'info',
+        },
+      };
+
+      const p = palettes[type] || palettes.success;
+      const el = document.createElement('div');
+      el.id = id;
+      el.className = `animate-toast pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl border shadow-2xl ${p.bg}`;
+      el.innerHTML = `
+        <div class="w-8 h-8 rounded-xl ${p.iconBg} flex items-center justify-center shrink-0">
+          <i data-lucide="${p.icon}" class="w-4 h-4"></i>
+        </div>
+        <p class="text-xs sm:text-sm font-medium flex-1 leading-snug">${escapeHTML(message)}</p>
+        <button onclick="document.getElementById('${id}')?.remove()" class="text-muted hover:text-main p-1">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      `;
+      container.appendChild(el);
+      lucide.createIcons({ root: el });
+
+      setTimeout(() => {
+        const target = document.getElementById(id);
+        if (target) {
+          target.style.opacity = '0';
+          target.style.transform = 'translateY(8px)';
+          target.style.transition = 'all 0.2s ease';
+          setTimeout(() => target.remove(), 220);
+        }
+      }, 3500);
+    }
+
+    // =========================================================================
+    // 7. POV SYSTEM (USER CAR vs ADMIN — HEADER BADGE + ROLE MODAL)
+    // =========================================================================
+    function openPOVSwitchModal() {
+      updatePOVModalCards();
+      openModal('modal-pov-switch');
+    }
+
+    function updatePOVModalCards() {
+      const isUser = state.pov === 'user';
+      const cardUser = document.getElementById('pov-card-user');
+      const cardAdmin = document.getElementById('pov-card-admin');
+      const chkUser = document.getElementById('pov-check-user');
+      const chkAdmin = document.getElementById('pov-check-admin');
+
+      if (isUser) {
+        cardUser.classList.add('border-sky-500');
+        cardUser.classList.remove('border-theme');
+        cardAdmin.classList.remove('border-[#7c3aed]');
+        cardAdmin.classList.add('border-theme');
+        chkUser.classList.remove('hidden');
+        chkAdmin.classList.add('hidden');
+      } else {
+        cardAdmin.classList.add('border-[#7c3aed]');
+        cardAdmin.classList.remove('border-theme');
+        cardUser.classList.remove('border-sky-500');
+        cardUser.classList.add('border-theme');
+        chkAdmin.classList.remove('hidden');
+        chkUser.classList.add('hidden');
+      }
+    }
+
+    function selectPOVFromModal(newPov) {
+      closeModal('modal-pov-switch');
+      setPOV(newPov, false);
+    }
+
+    function setPOV(newPov, silent = false) {
+      if (newPov !== 'user' && newPov !== 'admin') return;
+      const changed = state.pov !== newPov;
+      state.pov = newPov;
+      localStorage.setItem(STORAGE_KEY_POV, newPov);
+
+      updatePOVUI();
+
+      // If currently on Admin Setting and switching to User (CAR), redirect to Dashboard & Analisa
+      if (newPov === 'user' && state.activeView === 'admin-setting') {
+        switchView('dashboard');
+        if (!silent) {
+          showToast('Beralih ke POV User (CAR). Diarahkan ke Dashboard & Analisa.', 'info');
+        }
+        return;
+      }
+
+      renderAll();
+
+      if (changed && !silent) {
+        if (newPov === 'user') {
+          showToast('POV diubah ke User (CAR) — CRUD khusus Data Inventory.', 'info');
+        } else {
+          showToast('POV diubah ke Admin — Akses penuh & Admin Setting.', 'success');
+        }
+      }
+    }
+
+    function updatePOVUI() {
+      const isAdmin = state.pov === 'admin';
+
+      // Sidebar Admin Setting Menu Visibility (Hidden for User CAR)
+      const navAdminSetting = document.getElementById('nav-admin-setting');
+      if (isAdmin) {
+        navAdminSetting.classList.remove('hidden');
+        navAdminSetting.classList.add('flex');
+      } else {
+        navAdminSetting.classList.add('hidden');
+        navAdminSetting.classList.remove('flex');
+      }
+
+      // Header Active POV Badge
+      const headerPovBadge = document.getElementById('header-pov-badge');
+      if (headerPovBadge) {
+        if (isAdmin) {
+          headerPovBadge.innerHTML = `
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-[#7c3aed] dark:text-[#a78bfa]"></i>
+            <span class="text-main">POV: Admin</span>
+            <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 text-muted"></i>
+          `;
+        } else {
+          headerPovBadge.innerHTML = `
+            <i data-lucide="user-check" class="w-3.5 h-3.5 text-sky-500"></i>
+            <span class="text-main">POV: User (CAR)</span>
+            <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 text-muted"></i>
+          `;
+        }
+        lucide.createIcons({ root: headerPovBadge });
+      }
+
+      // Bulk Dropdown Sync Note in Bulk Input Tab
+      const syncNote = document.getElementById('bulk-dropdown-sync-note');
+      if (syncNote) {
+        syncNote.textContent = isAdmin
+          ? 'Opsi dropdown baru otomatis disinkronkan ke master (Admin)'
+          : 'Mode User (CAR): Menggunakan opsi master dropdown yang tersedia';
+      }
+    }
+
+    // =========================================================================
+    // 8. NAVIGATION, VIEW ROUTING & SUB-TABS
+    // =========================================================================
+    function toggleMobileSidebar(open) {
+      const sidebar = document.getElementById('app-sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function switchView(viewName) {
+      // Guard: User (CAR) cannot enter admin-setting
+      if (viewName === 'admin-setting' && state.pov !== 'admin') {
+        viewName = 'dashboard';
+      }
+
+      state.activeView = viewName;
+      toggleMobileSidebar(false);
+
+      // Update sidebar button active states (Strictly left-aligned)
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        if (!btn.classList.contains('hidden')) {
+          btn.className = 'nav-btn flex items-center gap-3 w-full px-3.5 py-2.5 rounded-xl text-sm font-medium text-left transition-all text-sub hover-surface';
+        }
+      });
+
+      const activeBtn = document.getElementById(`nav-${viewName}`);
+      if (activeBtn) {
+        activeBtn.className = 'nav-btn flex items-center gap-3 w-full px-3.5 py-2.5 rounded-xl text-sm font-medium text-left transition-all bg-[#7c3aed] text-white shadow-sm shadow-[#7c3aed]/25';
+      }
+
+      // Show target section
+      ['dashboard', 'inventory', 'admin-setting'].forEach((v) => {
+        const sec = document.getElementById(`view-${v}`);
+        if (v === viewName) {
+          sec.classList.remove('hidden');
+        } else {
+          sec.classList.add('hidden');
+        }
+      });
+
+      // Update header title & subtitle
+      const titles = {
+        dashboard: {
+          title: 'Dashboard & Analisa Perangkat',
+          sub: 'Ringkasan status infrastruktur IT, distribusi vendor, dan monitoring masa garansi',
+        },
+        inventory: {
+          title: 'Data Inventory Perangkat',
+          sub: 'Kelola aset pelanggan, filter multi-kriteria, bulk input/delete, dan export laporan',
+        },
+        'admin-setting': {
+          title: 'Admin Setting — Storage & Master Dropdown',
+          sub: 'Konfigurasi arsitektur penyimpanan terpisah, migrasi SQL, dan manajemen variabel dropdown',
+        },
+      };
+      document.getElementById('page-title').textContent = titles[viewName].title;
+      document.getElementById('page-subtitle').textContent = titles[viewName].sub;
+
+      renderAll();
+    }
+
+    function switchInventorySubTab(tabName, shouldRender = true) {
+      state.inventorySubTab = tabName;
+
+      ['list', 'add', 'bulk'].forEach((t) => {
+        const btn = document.getElementById(`inv-tab-btn-${t}`);
+        const panel = document.getElementById(`inv-subtab-${t}`);
+        if (t === tabName) {
+          btn.className = 'inv-subtab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-[#7c3aed] text-white shadow-sm';
+          panel.classList.remove('hidden');
+        } else {
+          btn.className = 'inv-subtab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-sub hover-surface';
+          panel.classList.add('hidden');
+        }
+      });
+
+      if (tabName === 'add') {
+        populateInlineAddSelects();
+      }
+      if (shouldRender && tabName === 'list') {
+        renderInventoryTable();
+      }
+    }
+
+    function switchAdminSettingTab(tabName) {
+      state.adminSettingTab = tabName;
+
+      const btnStorage = document.getElementById('admin-tab-btn-storage');
+      const btnDropdowns = document.getElementById('admin-tab-btn-dropdowns');
+      const secStorage = document.getElementById('admin-section-storage');
+      const secDropdowns = document.getElementById('admin-section-dropdowns');
+
+      if (tabName === 'storage') {
+        btnStorage.className = 'admin-tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all bg-[#7c3aed] text-white shadow-xs';
+        btnDropdowns.className = 'admin-tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all text-sub hover:text-main';
+        secStorage.classList.remove('hidden');
+        secDropdowns.classList.add('hidden');
+        updateStorageInspectorUI();
+      } else {
+        btnDropdowns.className = 'admin-tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all bg-[#7c3aed] text-white shadow-xs';
+        btnStorage.className = 'admin-tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all text-sub hover:text-main';
+        secDropdowns.classList.remove('hidden');
+        secStorage.classList.add('hidden');
+        renderDropdownManager();
+      }
+    }
+
+    function navigateWithFilter(opts = {}) {
+      if (opts.reset) {
+        state.filters = {
+          search: '',
+          warranty: 'all',
+          merk: [],
+          kategori: [],
+          vendor: [],
+          status: [],
+        };
+      }
+      if (opts.search !== undefined) state.filters.search = opts.search;
+      if (opts.warranty !== undefined) state.filters.warranty = opts.warranty;
+      if (opts.merk !== undefined) state.filters.merk = [...opts.merk];
+      if (opts.kategori !== undefined) state.filters.kategori = [...opts.kategori];
+      if (opts.vendor !== undefined) state.filters.vendor = [...opts.vendor];
+      if (opts.status !== undefined) state.filters.status = [...opts.status];
+
+      state.pagination.page = 1;
+      state.inventorySubTab = 'list';
+      syncFilterInputsFromState();
+      switchView('inventory');
+      switchInventorySubTab('list', false);
+      renderInventoryTable();
+    }
+
+    // =========================================================================
+    // 9. ADMIN SETTING: STORAGE INSPECTOR, SQL SCHEMA & SQL DUMP
+    // =========================================================================
+    function setStorageInspectionMode(mode) {
+      state.storageMode = mode;
+      const btnExcel = document.getElementById('mode-btn-excel');
+      const btnSql = document.getElementById('mode-btn-sql');
+
+      if (mode === 'excel') {
+        btnExcel.className = 'flex items-center justify-center gap-2 py-2 px-4 rounded-lg text-xs font-semibold transition-all bg-[#7c3aed] text-white shadow-xs';
+        btnSql.className = 'flex items-center justify-center gap-2 py-2 px-4 rounded-lg text-xs font-semibold transition-all text-sub hover:text-main';
+      } else {
+        btnSql.className = 'flex items-center justify-center gap-2 py-2 px-4 rounded-lg text-xs font-semibold transition-all bg-[#7c3aed] text-white shadow-xs';
+        btnExcel.className = 'flex items-center justify-center gap-2 py-2 px-4 rounded-lg text-xs font-semibold transition-all text-sub hover:text-main';
+      }
+      updateStorageInspectorUI();
+    }
+
+    function updateStorageInspectorUI() {
+      const grid = document.getElementById('storage-inspector-grid');
+      const schemaPre = document.getElementById('sql-schema-preview');
+      if (!grid || !schemaPre) return;
+
+      const totalOpts = DROPDOWN_CATEGORIES.reduce((acc, c) => acc + (state.dropdowns[c]?.length || 0), 0);
+
+      if (state.storageMode === 'excel') {
+        grid.innerHTML = `
+          <div class="bg-elevated border border-theme rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-2 text-sm font-bold text-main">
+                <i data-lucide="hard-drive" class="w-4 h-4 text-emerald-500"></i>
+                Store Data Inventory Utama
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30">db_inventory_v1</span>
+            </div>
+            <div class="space-y-2 text-xs text-muted pt-1">
+              <div class="flex justify-between py-1.5 border-b border-theme">
+                <span>Format Sinkronisasi Excel:</span>
+                <span class="font-mono text-main">db_inventory.xlsx</span>
+              </div>
+              <div class="flex justify-between py-1.5 border-b border-theme">
+                <span>Jumlah Baris Tersimpan:</span>
+                <span class="font-mono font-semibold text-emerald-600 dark:text-emerald-400">${state.inventory.length} perangkat</span>
+              </div>
+              <div class="flex justify-between py-1.5">
+                <span>Primary Key Strategi:</span>
+                <span class="font-mono text-main">Auto-Increment ID (Upsert Ready)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-elevated border border-theme rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-2 text-sm font-bold text-main">
+                <i data-lucide="layers" class="w-4 h-4 text-amber-500"></i>
+                Store Variabel Master Dropdown
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30">db_dropdown_v1</span>
+            </div>
+            <div class="space-y-2 text-xs text-muted pt-1">
+              <div class="flex justify-between py-1.5 border-b border-theme">
+                <span>Format Sinkronisasi Excel:</span>
+                <span class="font-mono text-main">db_dropdown.xlsx (4 Sheets)</span>
+              </div>
+              <div class="flex justify-between py-1.5 border-b border-theme">
+                <span>Total Variabel Aktif:</span>
+                <span class="font-mono font-semibold text-amber-600 dark:text-amber-400">${totalOpts} opsi referensi</span>
+              </div>
+              <div class="flex justify-between py-1.5">
+                <span>Kategori Terpisah:</span>
+                <span class="font-mono text-main">merk, kategori, vendor, status</span>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        grid.innerHTML = `
+          <div class="bg-elevated border border-theme rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-2 text-sm font-bold text-main">
+                <i data-lucide="table" class="w-4 h-4 text-sky-500"></i>
+                Tabel Relasional Utama
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/30">inventory_main</span>
+            </div>
+            <div class="space-y-2 text-xs text-muted pt-1">
+              <div class="flex justify-between py-1.5 border-b border-theme">
+                <span>Dialek Target Produksi:</span>
+                <span class="font-mono text-main">SQLite / PostgreSQL</span>
+              </div>
+              <div class="flex justify-between py-1.5 border-b border-theme">
+                <span>Record Siap Migrasi:</span>
+                <span class="font-mono font-semibold text-sky-600 dark:text-sky-400">${state.inventory.length} INSERT statements</span>
+              </div>
+              <div class="flex justify-between py-1.5">
+                <span>Kolom Utama:</span>
+                <span class="font-mono text-main">13 kolom terstruktur</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-elevated border border-theme rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-2 text-sm font-bold text-main">
+                <i data-lucide="key-round" class="w-4 h-4 text-[#7c3aed] dark:text-[#a78bfa]"></i>
+                Tabel Referensi Master
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-[#7c3aed]/15 text-[#7c3aed] dark:text-violet-300 border border-[#7c3aed]/30">master_dropdown</span>
+            </div>
+            <div class="space-y-2 text-xs text-muted pt-1">
+              <div class="flex justify-between py-1.5 border-b border-theme">
+                <span>Constraint Unik:</span>
+                <span class="font-mono text-main">UNIQUE(category, value)</span>
+              </div>
+              <div class="flex justify-between py-1.5 border-b border-theme">
+                <span>Seed Opsi Tersedia:</span>
+                <span class="font-mono font-semibold text-[#7c3aed] dark:text-[#a78bfa]">${totalOpts} master rows</span>
+              </div>
+              <div class="flex justify-between py-1.5">
+                <span>Sinkronisasi Bulk Upload:</span>
+                <span class="font-mono text-emerald-600 dark:text-emerald-400">Otomatis (Admin Mode)</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      schemaPre.textContent = `-- Tabel 1: Penyimpanan Utama Aset Infrastruktur IT (db_inventory_v1)
+CREATE TABLE IF NOT EXISTS inventory_main (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nama_pelanggan VARCHAR(255) NOT NULL,
+  service_contract VARCHAR(100),
+  merk VARCHAR(100) NOT NULL,
+  kategori VARCHAR(100) NOT NULL,
+  serial_number VARCHAR(150),
+  vendor VARCHAR(150) NOT NULL,
+  status VARCHAR(100) NOT NULL,
+  start_date DATE,
+  end_date DATE,
+  hostname VARCHAR(150),
+  catatan TEXT,
+  created_at TIMESTAMP
+);
+
+-- Tabel 2: Penyimpanan Variabel Dropdown Terpisah (db_dropdown_v1)
+CREATE TABLE IF NOT EXISTS master_dropdown (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  category VARCHAR(50) NOT NULL, -- 'merk' | 'kategori' | 'vendor' | 'status'
+  value VARCHAR(150) NOT NULL,
+  UNIQUE(category, value)
+);`;
+
+      lucide.createIcons({ root: grid });
+    }
+
+    function sqlEscape(val) {
+      if (val === null || val === undefined || val === '') return 'NULL';
+      return `'${String(val).replace(/'/g, "''")}'`;
+    }
+
+    function exportSqlDump() {
+      if (state.pov !== 'admin') return;
+
+      const lines = [
+        '-- ============================================================================',
+        '-- IT Infrastructure Inventory Management - SQL Migration Dump',
+        `-- Generated at: ${getCurrentTimestamp()}`,
+        '-- Compatible with SQLite & PostgreSQL',
+        '-- ============================================================================',
+        '',
+        'CREATE TABLE IF NOT EXISTS master_dropdown (',
+        '  id INTEGER PRIMARY KEY AUTOINCREMENT,',
+        '  category VARCHAR(50) NOT NULL,',
+        '  value VARCHAR(150) NOT NULL,',
+        '  UNIQUE(category, value)',
+        ');',
+        '',
+        'CREATE TABLE IF NOT EXISTS inventory_main (',
+        '  id INTEGER PRIMARY KEY AUTOINCREMENT,',
+        '  nama_pelanggan VARCHAR(255) NOT NULL,',
+        '  service_contract VARCHAR(100),',
+        '  merk VARCHAR(100) NOT NULL,',
+        '  kategori VARCHAR(100) NOT NULL,',
+        '  serial_number VARCHAR(150),',
+        '  vendor VARCHAR(150) NOT NULL,',
+        '  status VARCHAR(100) NOT NULL,',
+        '  start_date DATE,',
+        '  end_date DATE,',
+        '  hostname VARCHAR(150),',
+        '  catatan TEXT,',
+        '  created_at TIMESTAMP',
+        ');',
+        '',
+        '-- Master Dropdown Seed Data',
+      ];
+
+      DROPDOWN_CATEGORIES.forEach((cat) => {
+        (state.dropdowns[cat] || []).forEach((val) => {
+          lines.push(
+            `INSERT INTO master_dropdown (category, value) VALUES (${sqlEscape(cat)}, ${sqlEscape(val)});`
+          );
+        });
+      });
+
+      lines.push('', '-- Main Inventory Records');
+      const sortedById = [...state.inventory].sort((a, b) => a.id - b.id);
+      sortedById.forEach((r) => {
+        lines.push(
+          `INSERT INTO inventory_main (id, nama_pelanggan, service_contract, merk, kategori, serial_number, vendor, status, start_date, end_date, hostname, catatan, created_at) VALUES (` +
+            `${Number(r.id)}, ${sqlEscape(r.nama_pelanggan)}, ${sqlEscape(r.service_contract)}, ${sqlEscape(r.merk)}, ` +
+            `${sqlEscape(r.kategori)}, ${sqlEscape(r.serial_number)}, ${sqlEscape(r.vendor)}, ${sqlEscape(r.status)}, ` +
+            `${sqlEscape(r.start_date)}, ${sqlEscape(r.end_date)}, ${sqlEscape(r.hostname)}, ${sqlEscape(r.catatan)}, ${sqlEscape(r.created_at)});`
+        );
+      });
+
+      const blob = new Blob([lines.join('\n')], { type: 'application/sql;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `it_inventory_dump_${formatDateISO(new Date())}.sql`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast('File SQL Dump (.sql) berhasil diunduh!', 'success');
+    }
+
+    // =========================================================================
+    // 10. FILTERING & SORTING ENGINE
+    // =========================================================================
+    function isAnyFilterActive() {
+      const f = state.filters;
+      return (
+        f.search.trim() !== '' ||
+        f.warranty !== 'all' ||
+        f.merk.length > 0 ||
+        f.kategori.length > 0 ||
+        f.vendor.length > 0 ||
+        f.status.length > 0
+      );
+    }
+
+    function getFilteredInventory() {
+      const f = state.filters;
+      const q = f.search.trim().toLowerCase();
+
+      const filtered = state.inventory.filter((item) => {
+        if (q) {
+          const hay = [
+            String(item.id),
+            item.nama_pelanggan,
+            item.serial_number,
+            item.hostname,
+            item.service_contract,
+          ]
+            .join(' ')
+            .toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+
+        if (f.merk.length > 0 && !f.merk.includes(item.merk)) return false;
+        if (f.kategori.length > 0 && !f.kategori.includes(item.kategori)) return false;
+        if (f.vendor.length > 0 && !f.vendor.includes(item.vendor)) return false;
+        if (f.status.length > 0 && !f.status.includes(item.status)) return false;
+
+        if (f.warranty !== 'all') {
+          const days = getDaysRemaining(item.end_date);
+          if (days === null) return false;
+          if (f.warranty === 'critical' && !(days <= 60)) return false;
+          if (f.warranty === 'active' && !(days > 60)) return false;
+          if (f.warranty === 'expiring' && !(days >= 0 && days <= 60)) return false;
+          if (f.warranty === 'expired' && !(days < 0)) return false;
+        }
+
+        return true;
+      });
+
+      const { field, direction } = state.sort;
+      const dir = direction === 'asc' ? 1 : -1;
+
+      filtered.sort((a, b) => {
+        if (field === 'id') {
+          return (Number(a.id) - Number(b.id)) * dir;
+        }
+        const valA = String(a[field] || '').toLowerCase();
+        const valB = String(b[field] || '').toLowerCase();
+        if (valA < valB) return -1 * dir;
+        if (valA > valB) return 1 * dir;
+        return 0;
+      });
+
+      return filtered;
+    }
+
+    function syncFilterInputsFromState() {
+      const searchEl = document.getElementById('filter-search');
+      const clearBtn = document.getElementById('btn-clear-search');
+      searchEl.value = state.filters.search;
+      if (state.filters.search) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+
+      document.getElementById('filter-warranty').value = state.filters.warranty;
+      renderFilterPopovers();
+      renderActiveFilterChips();
+    }
+
+    function handleSearchInput(val) {
+      state.filters.search = val;
+      state.pagination.page = 1;
+      const clearBtn = document.getElementById('btn-clear-search');
+      if (val) clearBtn.classList.remove('hidden');
+      else clearBtn.classList.add('hidden');
+      renderActiveFilterChips();
+      renderInventoryTable();
+    }
+
+    function clearSearchInput() {
+      handleSearchInput('');
+      document.getElementById('filter-search').value = '';
+    }
+
+    function handleWarrantyFilter(val) {
+      state.filters.warranty = val;
+      state.pagination.page = 1;
+      renderActiveFilterChips();
+      renderInventoryTable();
+    }
+
+    function toggleFilterPopover(category) {
+      const target = document.getElementById(`popover-${category}`);
+      const wasHidden = target.classList.contains('hidden');
+      document.querySelectorAll('.filter-popover').forEach((p) => p.classList.add('hidden'));
+      if (wasHidden) {
+        target.classList.remove('hidden');
+      }
+    }
+
+    function toggleMultiFilterValue(category, value) {
+      const arr = state.filters[category];
+      const idx = arr.indexOf(value);
+      if (idx > -1) {
+        arr.splice(idx, 1);
+      } else {
+        arr.push(value);
+      }
+      state.pagination.page = 1;
+      renderFilterPopovers();
+      renderActiveFilterChips();
+      renderInventoryTable();
+    }
+
+    function resetAllFilters() {
+      state.filters = {
+        search: '',
+        warranty: 'all',
+        merk: [],
+        kategori: [],
+        vendor: [],
+        status: [],
+      };
+      state.pagination.page = 1;
+      syncFilterInputsFromState();
+      renderInventoryTable();
+    }
+
+    function renderFilterPopovers() {
+      const labels = {
+        merk: 'Merk',
+        kategori: 'Kategori',
+        vendor: 'Vendor',
+        status: 'Status',
+      };
+
+      DROPDOWN_CATEGORIES.forEach((cat) => {
+        const selected = state.filters[cat];
+        const btnLabel = document.getElementById(`btn-label-${cat}`);
+        btnLabel.textContent = selected.length > 0 ? `${labels[cat]} (${selected.length})` : labels[cat];
+        btnLabel.parentElement.classList.toggle('border-[#7c3aed]', selected.length > 0);
+        btnLabel.parentElement.classList.toggle('bg-[#7c3aed]/10', selected.length > 0);
+        btnLabel.parentElement.classList.toggle('text-[#7c3aed]', selected.length > 0);
+
+        const allOptions = Array.from(
+          new Set([
+            ...(state.dropdowns[cat] || []),
+            ...state.inventory.map((i) => i[cat]).filter(Boolean),
+          ])
+        ).sort((a, b) => a.localeCompare(b));
+
+        const popover = document.getElementById(`popover-${cat}`);
+        if (allOptions.length === 0) {
+          popover.innerHTML = `<p class="text-xs text-muted p-2">Belum ada opsi</p>`;
+          return;
+        }
+
+        popover.innerHTML = allOptions
+          .map((opt) => {
+            const checked = selected.includes(opt) ? 'checked' : '';
+            return `
+              <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover-surface cursor-pointer text-xs text-sub">
+                <input type="checkbox" ${checked} onchange="toggleMultiFilterValue('${cat}', '${escapeHTML(opt).replace(/'/g, "\\'")}')" class="w-3.5 h-3.5 rounded border-theme text-[#7c3aed] focus:ring-[#7c3aed]" />
+                <span class="truncate">${escapeHTML(opt)}</span>
+              </label>
+            `;
+          })
+          .join('');
+      });
+    }
+
+    function renderActiveFilterChips() {
+      const bar = document.getElementById('active-filter-bar');
+      const chipsWrap = document.getElementById('active-filter-chips');
+
+      if (!isAnyFilterActive()) {
+        bar.classList.add('hidden');
+        bar.classList.remove('flex');
+        chipsWrap.innerHTML = '';
+        return;
+      }
+
+      bar.classList.remove('hidden');
+      bar.classList.add('flex');
+
+      const chips = [];
+      if (state.filters.search.trim()) {
+        chips.push({
+          label: `Cari: "${state.filters.search.trim()}"`,
+          onRemove: `clearSearchInput()`,
+        });
+      }
+
+      const warrantyNames = {
+        critical: 'Garansi: Kritis (Expired & <= 60 Hr)',
+        active: 'Garansi: Aktif (> 60 Hr)',
+        expiring: 'Garansi: Segera Habis (<= 60 Hr)',
+        expired: 'Garansi: Expired',
+      };
+      if (state.filters.warranty !== 'all') {
+        chips.push({
+          label: warrantyNames[state.filters.warranty],
+          onRemove: `handleWarrantyFilter('all'); document.getElementById('filter-warranty').value='all';`,
+        });
+      }
+
+      const catTitles = { merk: 'Merk', kategori: 'Kategori', vendor: 'Vendor', status: 'Status' };
+      DROPDOWN_CATEGORIES.forEach((cat) => {
+        state.filters[cat].forEach((val) => {
+          chips.push({
+            label: `${catTitles[cat]}: ${val}`,
+            onRemove: `toggleMultiFilterValue('${cat}', '${escapeHTML(val).replace(/'/g, "\\'")}')`,
+          });
+        });
+      });
+
+      chipsWrap.innerHTML = chips
+        .map(
+          (c) => `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#7c3aed]/15 text-[#7c3aed] dark:text-violet-300 border border-[#7c3aed]/30 text-xs font-medium">
+            <span>${escapeHTML(c.label)}</span>
+            <button onclick="${c.onRemove}" class="hover:text-main">
+              <i data-lucide="x" class="w-3 h-3"></i>
+            </button>
+          </span>
+        `
+        )
+        .join('');
+      lucide.createIcons({ root: chipsWrap });
+    }
+
+    function toggleSort(field) {
+      if (state.sort.field === field) {
+        state.sort.direction = state.sort.direction === 'asc' ? 'desc' : 'asc';
+      } else {
+        state.sort.field = field;
+        state.sort.direction = 'asc';
+      }
+      renderInventoryTable();
+    }
+
+    function updateSortIcons() {
+      const fields = ['id', 'nama_pelanggan', 'merk', 'kategori', 'serial_number', 'vendor', 'status', 'end_date'];
+      fields.forEach((f) => {
+        const el = document.getElementById(`sort-icon-${f}`);
+        if (!el) return;
+        if (state.sort.field === f) {
+          el.textContent = state.sort.direction === 'asc' ? '↑' : '↓';
+          el.className = 'text-[#7c3aed] dark:text-[#a78bfa] font-bold';
+        } else {
+          el.textContent = '↕';
+          el.className = 'text-muted';
+        }
+      });
+    }
+
+    // =========================================================================
+    // 11. DASHBOARD RENDERING (KPIs, 4 THEME-ADAPTIVE CHARTS & WARRANTY TABLE)
+    // =========================================================================
+    function destroyChart(key) {
+      if (state.charts[key]) {
+        state.charts[key].destroy();
+        delete state.charts[key];
+      }
+    }
+
+    function getStatusChartColor(statusLabel, fallbackIdx) {
+      const lower = String(statusLabel || '').toLowerCase();
+      if (lower === 'digunakan') return '#10b981';
+      if (lower === 'stock') return '#0ea5e9';
+      if (lower.includes('maintenance') || lower.includes('rma')) return '#f59e0b';
+      if (lower === 'rusak') return '#f43f5e';
+      const extraPalette = ['#7c3aed', '#a855f7', '#14b8a6', '#ec4899', '#6366f1'];
+      return extraPalette[fallbackIdx % extraPalette.length];
+    }
+
+    function renderDashboard() {
+      const items = state.inventory;
+      const total = items.length;
+      const used = items.filter((i) => String(i.status).toLowerCase() === 'digunakan').length;
+      const stock = items.filter((i) => String(i.status).toLowerCase() === 'stock').length;
+
+      const criticalItems = items
+        .map((i) => ({ ...i, daysRemaining: getDaysRemaining(i.end_date) }))
+        .filter((i) => i.daysRemaining !== null && i.daysRemaining <= 60)
+        .sort((a, b) => a.daysRemaining - b.daysRemaining);
+
+      document.getElementById('kpi-total').textContent = total;
+      document.getElementById('kpi-used').textContent = used;
+      document.getElementById('kpi-stock').textContent = stock;
+      document.getElementById('kpi-critical').textContent = criticalItems.length;
+
+      renderCharts(items);
+      renderWarrantyAlertTable(criticalItems);
+    }
+
+    function renderCharts(items) {
+      const isDark = state.theme === 'dark';
+      const chartTextColor = isDark ? '#94a3b8' : '#64748b';
+      const chartLegendColor = isDark ? '#cbd5e1' : '#334155';
+      const chartGridColor = isDark ? 'rgba(31, 41, 64, 0.7)' : 'rgba(226, 232, 240, 0.85)';
+      const doughnutBorder = isDark ? '#131826' : '#ffffff';
+      const tooltipStyle = {
+        backgroundColor: isDark ? '#0f1320' : '#0f172a',
+        titleColor: '#f8fafc',
+        bodyColor: '#cbd5e1',
+        borderColor: isDark ? '#1f2940' : '#334155',
+        borderWidth: 1,
+        padding: 10,
+        cornerRadius: 10,
+      };
+
+      // 1. Status Perangkat (Doughnut Chart)
+      destroyChart('status');
+      const statusCounts = {};
+      items.forEach((i) => {
+        const st = i.status || 'Lainnya';
+        statusCounts[st] = (statusCounts[st] || 0) + 1;
+      });
+
+      const statusEntries = Object.entries(statusCounts).sort((a, b) => b[1] - a[1]);
+      const statusLabels = statusEntries.map((s) => s[0]);
+      const statusValues = statusEntries.map((s) => s[1]);
+
+      state.charts.status = new Chart(document.getElementById('chart-status'), {
+        type: 'doughnut',
+        data: {
+          labels: statusLabels,
+          datasets: [
+            {
+              data: statusValues,
+              backgroundColor: statusLabels.map((lbl, idx) => getStatusChartColor(lbl, idx)),
+              borderWidth: 2,
+              borderColor: doughnutBorder,
+              hoverOffset: 6,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '64%',
+          plugins: {
+            legend: {
+              position: 'right',
+              labels: { usePointStyle: true, padding: 16, color: chartLegendColor, font: { size: 12 } },
+            },
+            tooltip: {
+              ...tooltipStyle,
+              callbacks: {
+                label: (ctx) => {
+                  const pct = items.length ? Math.round((ctx.raw / items.length) * 100) : 0;
+                  return ` ${ctx.label}: ${ctx.raw} unit (${pct}%)`;
+                },
+              },
+            },
+          },
+          onClick: (_, elements) => {
+            if (elements.length > 0) {
+              const clickedStatus = statusLabels[elements[0].index];
+              navigateWithFilter({ reset: true, status: [clickedStatus] });
+            }
+          },
+        },
+      });
+
+      // 2. Kategori Perangkat (Doughnut Chart)
+      destroyChart('kategoriDonut');
+      const catCounts = {};
+      items.forEach((i) => {
+        const cat = i.kategori || 'Lainnya';
+        catCounts[cat] = (catCounts[cat] || 0) + 1;
+      });
+
+      const catEntries = Object.entries(catCounts).sort((a, b) => b[1] - a[1]);
+      const catLabels = catEntries.map((c) => c[0]);
+      const catValues = catEntries.map((c) => c[1]);
+      const catPalette = [
+        '#7c3aed',
+        '#0ea5e9',
+        '#10b981',
+        '#f59e0b',
+        '#ec4899',
+        '#a855f7',
+        '#14b8a6',
+        '#f43f5e',
+      ];
+
+      state.charts.kategoriDonut = new Chart(document.getElementById('chart-kategori-donut'), {
+        type: 'doughnut',
+        data: {
+          labels: catLabels,
+          datasets: [
+            {
+              data: catValues,
+              backgroundColor: catLabels.map((_, idx) => catPalette[idx % catPalette.length]),
+              borderWidth: 2,
+              borderColor: doughnutBorder,
+              hoverOffset: 6,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '64%',
+          plugins: {
+            legend: {
+              position: 'right',
+              labels: { usePointStyle: true, padding: 16, color: chartLegendColor, font: { size: 12 } },
+            },
+            tooltip: {
+              ...tooltipStyle,
+              callbacks: {
+                label: (ctx) => {
+                  const pct = items.length ? Math.round((ctx.raw / items.length) * 100) : 0;
+                  return ` ${ctx.label}: ${ctx.raw} unit (${pct}%)`;
+                },
+              },
+            },
+          },
+          onClick: (_, elements) => {
+            if (elements.length > 0) {
+              const clickedCat = catLabels[elements[0].index];
+              navigateWithFilter({ reset: true, kategori: [clickedCat] });
+            }
+          },
+        },
+      });
+
+      // 3. Top 5 Pelanggan Horizontal Bar Chart
+      destroyChart('customers');
+      const custCounts = {};
+      items.forEach((i) => {
+        custCounts[i.nama_pelanggan] = (custCounts[i.nama_pelanggan] || 0) + 1;
+      });
+      const topCustomers = Object.entries(custCounts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5);
+
+      state.charts.customers = new Chart(document.getElementById('chart-customers'), {
+        type: 'bar',
+        data: {
+          labels: topCustomers.map((c) => c[0]),
+          datasets: [
+            {
+              label: 'Jumlah Unit',
+              data: topCustomers.map((c) => c[1]),
+              backgroundColor: '#7c3aed',
+              hoverBackgroundColor: '#6d28d9',
+              borderRadius: 6,
+              maxBarThickness: 18,
+            },
+          ],
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: tooltipStyle,
+          },
+          scales: {
+            x: { beginAtZero: true, grid: { color: chartGridColor }, ticks: { stepSize: 1, color: chartTextColor } },
+            y: {
+              grid: { display: false },
+              ticks: {
+                color: chartLegendColor,
+                font: { size: 11 },
+                callback: function (value) {
+                  const lbl = this.getLabelForValue(value);
+                  return lbl.length > 26 ? lbl.slice(0, 24) + '…' : lbl;
+                },
+              },
+            },
+          },
+          onClick: (_, elements) => {
+            if (elements.length > 0) {
+              const custName = topCustomers[elements[0].index][0];
+              navigateWithFilter({ reset: true, search: custName });
+            }
+          },
+        },
+      });
+
+      // 4. Distribusi per Vendor Bar Chart
+      destroyChart('vendors');
+      const vendorCounts = {};
+      items.forEach((i) => {
+        vendorCounts[i.vendor] = (vendorCounts[i.vendor] || 0) + 1;
+      });
+      const vendorEntries = Object.entries(vendorCounts).sort((a, b) => b[1] - a[1]);
+
+      state.charts.vendors = new Chart(document.getElementById('chart-vendors'), {
+        type: 'bar',
+        data: {
+          labels: vendorEntries.map((v) => v[0]),
+          datasets: [
+            {
+              label: 'Total Perangkat',
+              data: vendorEntries.map((v) => v[1]),
+              backgroundColor: ['#0ea5e9', '#7c3aed', '#10b981', '#f59e0b', '#a855f7'],
+              borderRadius: 8,
+              maxBarThickness: 48,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: tooltipStyle,
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: chartLegendColor, font: { size: 11 } } },
+            y: { beginAtZero: true, grid: { color: chartGridColor }, ticks: { stepSize: 1, color: chartTextColor } },
+          },
+          onClick: (_, elements) => {
+            if (elements.length > 0) {
+              const clickedVendor = vendorEntries[elements[0].index][0];
+              navigateWithFilter({ reset: true, vendor: [clickedVendor] });
+            }
+          },
+        },
+      });
+    }
+
+    function renderWarrantyAlertTable(criticalItems) {
+      const badge = document.getElementById('warranty-alert-count');
+      const tbody = document.getElementById('warranty-alert-tbody');
+
+      badge.textContent = `${criticalItems.length} Perangkat Kritis`;
+
+      if (criticalItems.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="py-10 px-4 text-center text-muted">
+              <div class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 text-xs font-medium border border-emerald-500/25">
+                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                <span>Semua perangkat memiliki masa garansi aktif lebih dari 60 hari.</span>
+              </div>
+            </td>
+          </tr>
+        `;
+        lucide.createIcons({ root: tbody });
+        return;
+      }
+
+      tbody.innerHTML = criticalItems
+        .map((item) => {
+          const isExpired = item.daysRemaining < 0;
+          const statusBadge = isExpired
+            ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30">
+                 <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                 EXPIRED (${Math.abs(item.daysRemaining)} hari lalu)
+               </span>`
+            : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30">
+                 <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                 Sisa ${item.daysRemaining} hari
+               </span>`;
+
+          return `
+            <tr class="table-row-theme">
+              <td class="py-3 px-4 font-mono text-xs text-muted">#${item.id}</td>
+              <td class="py-3 px-4 font-medium text-main">${escapeHTML(item.nama_pelanggan)}</td>
+              <td class="py-3 px-4 text-sub">${escapeHTML(item.merk)} <span class="text-muted">&bull;</span> ${escapeHTML(item.kategori)}</td>
+              <td class="py-3 px-4 font-mono text-xs text-sub">${item.serial_number ? escapeHTML(item.serial_number) : '-'}</td>
+              <td class="py-3 px-4 text-muted text-xs">${escapeHTML(item.vendor)}</td>
+              <td class="py-3 px-4 font-mono text-xs text-main">${escapeHTML(item.end_date)}</td>
+              <td class="py-3 px-4">${statusBadge}</td>
+              <td class="py-3 px-4 text-right">
+                <button onclick="openEditModal(${item.id})" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#7c3aed]/15 hover:bg-[#7c3aed] text-[#7c3aed] dark:text-violet-300 hover:text-white text-xs font-medium border border-[#7c3aed]/30 hover:border-[#7c3aed] transition-all">
+                  <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i>
+                  <span>Edit / Perpanjang</span>
+                </button>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      lucide.createIcons({ root: tbody });
+    }
+
+    // =========================================================================
+    // 12. INVENTORY TABLE, PAGINATION, SELECTION & DYNAMIC EXPORT
+    // =========================================================================
+    function getStatusBadgeHTML(status) {
+      const lower = String(status || '').toLowerCase();
+      if (lower === 'digunakan') {
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${escapeHTML(status)}</span>`;
+      }
+      if (lower === 'stock') {
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/30"><span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>${escapeHTML(status)}</span>`;
+      }
+      if (lower.includes('maintenance') || lower.includes('rma')) {
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>${escapeHTML(status)}</span>`;
+      }
+      if (lower === 'rusak') {
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>${escapeHTML(status)}</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-[#7c3aed]/15 text-[#7c3aed] dark:text-violet-300 border border-[#7c3aed]/30"><span class="w-1.5 h-1.5 rounded-full bg-[#7c3aed]"></span>${escapeHTML(status)}</span>`;
+    }
+
+    function renderInventoryTable() {
+      updateSortIcons();
+      const filtered = getFilteredInventory();
+      const filteredActive = isAnyFilterActive();
+
+      // Update Single Dynamic Export Block Labels
+      const count = filtered.length;
+      document.getElementById('export-scope-hint').textContent = filteredActive
+        ? 'Export data terfilter:'
+        : 'Export seluruh data:';
+      document.getElementById('label-export-xlsx').textContent = filteredActive
+        ? `Export Filter (${count})`
+        : `Export Excel (${count})`;
+      document.getElementById('label-export-csv').textContent = filteredActive
+        ? `Export Filter CSV (${count})`
+        : `Export CSV (${count})`;
+
+      // Pagination math
+      const pageSize = state.pagination.pageSize;
+      const totalPages = Math.max(1, Math.ceil(count / pageSize));
+      if (state.pagination.page > totalPages) {
+        state.pagination.page = totalPages;
+      }
+      const startIdx = (state.pagination.page - 1) * pageSize;
+      const pageRows = filtered.slice(startIdx, startIdx + pageSize);
+
+      // Summary Text
+      const summaryEl = document.getElementById('table-count-summary');
+      if (filteredActive) {
+        summaryEl.innerHTML = `Menampilkan <strong class="text-main">${count}</strong> data hasil filter (dari total <strong class="text-main">${state.inventory.length}</strong> perangkat)`;
+      } else {
+        summaryEl.innerHTML = `Menampilkan seluruh data (<strong class="text-main">${state.inventory.length}</strong> perangkat)`;
+      }
+
+      // Render Rows (Full CRUD Available for Both User CAR and Admin)
+      const tbody = document.getElementById('inventory-tbody');
+
+      if (pageRows.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="11" class="py-12 px-4 text-center">
+              <div class="max-w-sm mx-auto space-y-2">
+                <div class="w-12 h-12 rounded-2xl bg-elevated border border-theme text-muted flex items-center justify-center mx-auto">
+                  <i data-lucide="search-x" class="w-6 h-6"></i>
+                </div>
+                <p class="font-semibold text-main text-sm">Tidak ada perangkat ditemukan</p>
+                <p class="text-xs text-muted">Coba ubah kata kunci pencarian atau reset filter aktif.</p>
+              </div>
+            </td>
+          </tr>
+        `;
+        lucide.createIcons({ root: tbody });
+      } else {
+        tbody.innerHTML = pageRows
+          .map((row) => {
+            const isChecked = state.selectedIds.has(row.id);
+            const days = getDaysRemaining(row.end_date);
+            let warrantyHTML = `<span class="text-xs text-muted">-</span>`;
+
+            if (row.start_date || row.end_date) {
+              let badge = '';
+              if (days !== null) {
+                if (days < 0) {
+                  badge = `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30 ml-1">Expired</span>`;
+                } else if (days <= 60) {
+                  badge = `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30 ml-1">Sisa ${days}h</span>`;
+                }
+              }
+              warrantyHTML = `
+                <div class="text-xs leading-relaxed">
+                  <div class="text-muted font-mono text-[11px]">${escapeHTML(row.start_date || '-')}</div>
+                  <div class="font-medium font-mono text-main">s/d ${escapeHTML(row.end_date || '-')}${badge}</div>
+                </div>
+              `;
+            }
+
+            const subMeta = [];
+            if (row.service_contract) subMeta.push(`SC: ${escapeHTML(row.service_contract)}`);
+            if (row.hostname) subMeta.push(`Host: ${escapeHTML(row.hostname)}`);
+
+            return `
+              <tr class="table-row-theme ${isChecked ? 'table-row-selected' : ''}">
+                <td class="py-3 pl-4 pr-2">
+                  <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleRowSelection(${row.id}, this.checked)" class="w-4 h-4 rounded border-theme text-[#7c3aed] focus:ring-[#7c3aed] cursor-pointer" aria-label="Pilih ID ${row.id}" />
+                </td>
+                <td class="py-3 px-3 font-mono text-xs font-semibold text-sub">#${row.id}</td>
+                <td class="py-3 px-3">
+                  <div class="font-semibold text-main leading-snug">${escapeHTML(row.nama_pelanggan)}</div>
+                  ${
+                    subMeta.length > 0
+                      ? `<div class="text-[11px] text-muted font-mono mt-0.5">${subMeta.join(' &bull; ')}</div>`
+                      : ''
+                  }
+                </td>
+                <td class="py-3 px-3 font-medium text-main">${escapeHTML(row.merk)}</td>
+                <td class="py-3 px-3 text-sub">${escapeHTML(row.kategori)}</td>
+                <td class="py-3 px-3">
+                  ${
+                    row.serial_number
+                      ? `<span class="inline-block px-2 py-0.5 rounded-md bg-elevated text-main font-mono text-xs border border-theme">${escapeHTML(row.serial_number)}</span>`
+                      : `<span class="text-muted text-xs">-</span>`
+                  }
+                </td>
+                <td class="py-3 px-3 text-xs text-sub">${escapeHTML(row.vendor)}</td>
+                <td class="py-3 px-3 whitespace-nowrap">${getStatusBadgeHTML(row.status)}</td>
+                <td class="py-3 px-3 whitespace-nowrap">${warrantyHTML}</td>
+                <td class="py-3 px-3 text-xs text-muted max-w-[200px] truncate" title="${escapeHTML(row.catatan)}">
+                  ${row.catatan ? escapeHTML(row.catatan) : '<span class="opacity-50">-</span>'}
+                </td>
+                <td class="py-3 pl-3 pr-4 text-right whitespace-nowrap sticky right-0 sticky-action-cell">
+                  <div class="inline-flex items-center justify-end gap-1.5">
+                    <button onclick="openEditModal(${row.id})" class="p-2 rounded-lg text-muted hover:text-[#7c3aed] dark:hover:text-violet-300 hover:bg-[#7c3aed]/15 border border-transparent hover:border-[#7c3aed]/30 transition-all" title="Edit ID #${row.id}">
+                      <i data-lucide="pencil" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="openSingleDeleteModal(${row.id})" class="p-2 rounded-lg text-muted hover:text-rose-600 dark:hover:text-rose-300 hover:bg-rose-500/15 border border-transparent hover:border-rose-500/30 transition-all" title="Hapus ID #${row.id}">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+        lucide.createIcons({ root: tbody });
+      }
+
+      updateSelectionUI(pageRows);
+      renderPaginationControls(totalPages);
+    }
+
+    function changePageSize(newSize) {
+      state.pagination.pageSize = Number(newSize);
+      state.pagination.page = 1;
+      renderInventoryTable();
+    }
+
+    function goToPage(page) {
+      state.pagination.page = page;
+      renderInventoryTable();
+    }
+
+    function renderPaginationControls(totalPages) {
+      const infoEl = document.getElementById('pagination-info');
+      const ctrlEl = document.getElementById('pagination-controls');
+      const cur = state.pagination.page;
+
+      infoEl.textContent = `Halaman ${cur} dari ${totalPages}`;
+
+      if (totalPages <= 1) {
+        ctrlEl.innerHTML = '';
+        return;
+      }
+
+      let html = `
+        <button onclick="goToPage(${cur - 1})" ${cur <= 1 ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg border border-theme bg-card hover-surface disabled:opacity-40 disabled:pointer-events-none text-xs font-medium text-sub">
+          Sebelumnya
+        </button>
+      `;
+
+      const startP = Math.max(1, cur - 2);
+      const endP = Math.min(totalPages, cur + 2);
+      for (let p = startP; p <= endP; p++) {
+        const activeCls =
+          p === cur
+            ? 'bg-[#7c3aed] text-white border-[#7c3aed]'
+            : 'bg-card text-sub border-theme hover-surface';
+        html += `<button onclick="goToPage(${p})" class="w-8 h-8 rounded-lg border text-xs font-semibold transition-colors ${activeCls}">${p}</button>`;
+      }
+
+      html += `
+        <button onclick="goToPage(${cur + 1})" ${cur >= totalPages ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg border border-theme bg-card hover-surface disabled:opacity-40 disabled:pointer-events-none text-xs font-medium text-sub">
+          Berikutnya
+        </button>
+      `;
+
+      ctrlEl.innerHTML = html;
+    }
+
+    // Selection & Bulk Delete UI
+    function toggleRowSelection(id, checked) {
+      const numId = Number(id);
+      if (checked) state.selectedIds.add(numId);
+      else state.selectedIds.delete(numId);
+      renderInventoryTable();
+    }
+
+    function toggleSelectAllOnPage(checked) {
+      const filtered = getFilteredInventory();
+      const startIdx = (state.pagination.page - 1) * state.pagination.pageSize;
+      const pageRows = filtered.slice(startIdx, startIdx + state.pagination.pageSize);
+      pageRows.forEach((r) => {
+        if (checked) state.selectedIds.add(r.id);
+        else state.selectedIds.delete(r.id);
+      });
+      renderInventoryTable();
+    }
+
+    function clearAllSelections() {
+      state.selectedIds.clear();
+      renderInventoryTable();
+    }
+
+    function updateSelectionUI(pageRows) {
+      const existingSet = new Set(state.inventory.map((i) => i.id));
+      for (const id of state.selectedIds) {
+        if (!existingSet.has(id)) state.selectedIds.delete(id);
+      }
+
+      const selectAllEl = document.getElementById('select-all-page');
+      if (selectAllEl) {
+        if (pageRows.length === 0) {
+          selectAllEl.checked = false;
+          selectAllEl.indeterminate = false;
+        } else {
+          const selectedOnPage = pageRows.filter((r) => state.selectedIds.has(r.id)).length;
+          selectAllEl.checked = selectedOnPage === pageRows.length;
+          selectAllEl.indeterminate = selectedOnPage > 0 && selectedOnPage < pageRows.length;
+        }
+      }
+
+      const bar = document.getElementById('bulk-delete-bar');
+      const totalSelected = state.selectedIds.size;
+      if (totalSelected > 0) {
+        bar.classList.remove('hidden');
+        document.getElementById('bulk-selected-count').textContent = totalSelected;
+        document.getElementById('bulk-delete-btn-text').textContent = `Hapus Terpilih (${totalSelected})`;
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    // Dynamic Export (All vs Filtered)
+    function exportInventory(format) {
+      const filtered = getFilteredInventory();
+      if (filtered.length === 0) {
+        showToast('Tidak ada data untuk diexport.', 'error');
+        return;
+      }
+
+      const filteredActive = isAnyFilterActive();
+      const cleanRows = filtered.map((r) => ({
+        id: r.id,
+        nama_pelanggan: r.nama_pelanggan,
+        service_contract: r.service_contract || '',
+        merk: r.merk,
+        kategori: r.kategori,
+        serial_number: r.serial_number || '',
+        vendor: r.vendor,
+        status: r.status,
+        start_date: r.start_date || '',
+        end_date: r.end_date || '',
+        hostname: r.hostname || '',
+        catatan: r.catatan || '',
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(cleanRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, filteredActive ? 'Filtered_Inventory' : 'Master_Inventory');
+
+      const prefix = filteredActive ? 'inventory_filtered' : 'inventory_all';
+      const filename = `${prefix}_${formatDateISO(new Date())}.${format}`;
+
+      if (format === 'csv') {
+        XLSX.writeFile(wb, filename, { bookType: 'csv' });
+      } else {
+        XLSX.writeFile(wb, filename, { bookType: 'xlsx' });
+      }
+
+      showToast(
+        `Berhasil mengexport ${cleanRows.length} data ${filteredActive ? '(hasil filter)' : '(seluruh data)'} ke ${filename}`,
+        'success'
+      );
+    }
+
+    // =========================================================================
+    // 13. CRUD MODALS & INLINE ADD FORM (INVENTORY)
+    // =========================================================================
+    function openModal(modalId) {
+      const modal = document.getElementById(modalId);
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons({ root: modal });
+    }
+
+    function closeModal(modalId) {
+      const modal = document.getElementById(modalId);
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function populateSelectOptions(prefix, currentValues = {}) {
+      DROPDOWN_CATEGORIES.forEach((cat) => {
+        const selectEl = document.getElementById(`${prefix}-${cat}`);
+        if (!selectEl) return;
+        const baseOpts = [...(state.dropdowns[cat] || [])];
+        const cur = currentValues[cat];
+        if (cur && !baseOpts.includes(cur)) {
+          baseOpts.unshift(cur);
+        }
+        selectEl.innerHTML = baseOpts
+          .map((opt) => `<option value="${escapeHTML(opt)}">${escapeHTML(opt)}</option>`)
+          .join('');
+        if (cur) {
+          selectEl.value = cur;
+        }
+      });
+    }
+
+    function populateInlineAddSelects() {
+      populateSelectOptions('inline');
+      const startEl = document.getElementById('inline-start-date');
+      const endEl = document.getElementById('inline-end-date');
+      if (startEl && !startEl.value) startEl.value = formatDateISO(new Date());
+      if (endEl && !endEl.value) endEl.value = addDaysISO(new Date(), 365);
+    }
+
+    function resetInlineAddForm() {
+      document.getElementById('inline-nama-pelanggan').value = '';
+      document.getElementById('inline-service-contract').value = '';
+      document.getElementById('inline-serial-number').value = '';
+      document.getElementById('inline-start-date').value = formatDateISO(new Date());
+      document.getElementById('inline-end-date').value = addDaysISO(new Date(), 365);
+      document.getElementById('inline-hostname').value = '';
+      document.getElementById('inline-catatan').value = '';
+      populateSelectOptions('inline');
+    }
+
+    function handleInlineAddSubmit(e) {
+      e.preventDefault();
+
+      const namaPelanggan = document.getElementById('inline-nama-pelanggan').value.trim();
+      const merk = document.getElementById('inline-merk').value;
+      const kategori = document.getElementById('inline-kategori').value;
+      const vendor = document.getElementById('inline-vendor').value;
+      const status = document.getElementById('inline-status').value;
+
+      if (!namaPelanggan || !merk || !kategori || !vendor || !status) {
+        showToast('Harap lengkapi seluruh kolom wajib (*).', 'error');
+        return;
+      }
+
+      const newId = getNextInventoryId();
+      state.inventory.unshift({
+        id: newId,
+        nama_pelanggan: namaPelanggan,
+        service_contract: document.getElementById('inline-service-contract').value.trim(),
+        merk,
+        kategori,
+        serial_number: document.getElementById('inline-serial-number').value.trim(),
+        vendor,
+        status,
+        start_date: document.getElementById('inline-start-date').value,
+        end_date: document.getElementById('inline-end-date').value,
+        hostname: document.getElementById('inline-hostname').value.trim(),
+        catatan: document.getElementById('inline-catatan').value.trim(),
+        created_at: getCurrentTimestamp(),
+      });
+
+      saveInventoryStore();
+      resetInlineAddForm();
+      switchInventorySubTab('list');
+      renderAll();
+      showToast(`Perangkat baru ID #${newId} (${namaPelanggan}) berhasil ditambahkan!`, 'success');
+    }
+
+    function openAddModal() {
+      const missingCat = DROPDOWN_CATEGORIES.find((c) => !state.dropdowns[c] || state.dropdowns[c].length === 0);
+      if (missingCat) {
+        showToast(`Opsi dropdown "${missingCat}" masih kosong.`, 'error');
+        return;
+      }
+
+      document.getElementById('form-edit-id').value = '';
+      document.getElementById('device-modal-title').textContent = 'Tambah Perangkat Baru';
+      document.getElementById('device-modal-subtitle').textContent = 'Isi detail aset perangkat jaringan atau server pelanggan';
+      document.getElementById('device-form-submit-btn').innerHTML = `<i data-lucide="save" class="w-4 h-4"></i><span>Simpan Perangkat</span>`;
+
+      populateSelectOptions('form');
+      document.getElementById('form-nama-pelanggan').value = '';
+      document.getElementById('form-service-contract').value = '';
+      document.getElementById('form-serial-number').value = '';
+      document.getElementById('form-start-date').value = formatDateISO(new Date());
+      document.getElementById('form-end-date').value = addDaysISO(new Date(), 365);
+      document.getElementById('form-hostname').value = '';
+      document.getElementById('form-catatan').value = '';
+
+      openModal('modal-device-form');
+    }
+
+    function openEditModal(id) {
+      const item = state.inventory.find((i) => i.id === Number(id));
+      if (!item) return;
+
+      document.getElementById('form-edit-id').value = item.id;
+      document.getElementById('device-modal-title').textContent = `Edit Perangkat (ID #${item.id})`;
+      document.getElementById('device-modal-subtitle').textContent = `Memperbarui aset milik ${item.nama_pelanggan}`;
+      document.getElementById('device-form-submit-btn').innerHTML = `<i data-lucide="refresh-cw" class="w-4 h-4"></i><span>Simpan Perubahan</span>`;
+
+      populateSelectOptions('form', {
+        merk: item.merk,
+        kategori: item.kategori,
+        vendor: item.vendor,
+        status: item.status,
+      });
+
+      document.getElementById('form-nama-pelanggan').value = item.nama_pelanggan || '';
+      document.getElementById('form-service-contract').value = item.service_contract || '';
+      document.getElementById('form-serial-number').value = item.serial_number || '';
+      document.getElementById('form-start-date').value = item.start_date || '';
+      document.getElementById('form-end-date').value = item.end_date || '';
+      document.getElementById('form-hostname').value = item.hostname || '';
+      document.getElementById('form-catatan').value = item.catatan || '';
+
+      openModal('modal-device-form');
+    }
+
+    function handleDeviceFormSubmit(e) {
+      e.preventDefault();
+
+      const editIdRaw = document.getElementById('form-edit-id').value;
+      const namaPelanggan = document.getElementById('form-nama-pelanggan').value.trim();
+      const merk = document.getElementById('form-merk').value;
+      const kategori = document.getElementById('form-kategori').value;
+      const vendor = document.getElementById('form-vendor').value;
+      const status = document.getElementById('form-status').value;
+
+      if (!namaPelanggan || !merk || !kategori || !vendor || !status) {
+        showToast('Harap lengkapi seluruh kolom wajib (*).', 'error');
+        return;
+      }
+
+      const payload = {
+        nama_pelanggan: namaPelanggan,
+        service_contract: document.getElementById('form-service-contract').value.trim(),
+        merk,
+        kategori,
+        serial_number: document.getElementById('form-serial-number').value.trim(),
+        vendor,
+        status,
+        start_date: document.getElementById('form-start-date').value,
+        end_date: document.getElementById('form-end-date').value,
+        hostname: document.getElementById('form-hostname').value.trim(),
+        catatan: document.getElementById('form-catatan').value.trim(),
+      };
+
+      if (editIdRaw) {
+        const editId = Number(editIdRaw);
+        const idx = state.inventory.findIndex((i) => i.id === editId);
+        if (idx > -1) {
+          state.inventory[idx] = { ...state.inventory[idx], ...payload };
+          saveInventoryStore();
+          closeModal('modal-device-form');
+          renderAll();
+          showToast(`Perangkat ID #${editId} berhasil diperbarui!`, 'success');
+        }
+      } else {
+        const newId = getNextInventoryId();
+        state.inventory.unshift({
+          id: newId,
+          ...payload,
+          created_at: getCurrentTimestamp(),
+        });
+        saveInventoryStore();
+        closeModal('modal-device-form');
+        renderAll();
+        showToast(`Perangkat baru ID #${newId} (${namaPelanggan}) berhasil ditambahkan!`, 'success');
+      }
+    }
+
+    function openSingleDeleteModal(id) {
+      const numId = Number(id);
+      const item = state.inventory.find((i) => i.id === numId);
+      if (!item) return;
+
+      const listBox = document.getElementById('confirm-modal-list');
+      listBox.classList.add('hidden');
+
+      document.getElementById('confirm-modal-title').textContent = `Hapus Perangkat ID #${item.id}?`;
+      document.getElementById('confirm-modal-desc').innerHTML =
+        `Apakah Anda yakin ingin menghapus permanen perangkat <strong class="text-main">${escapeHTML(item.merk)} ${escapeHTML(item.kategori)}</strong> milik <strong class="text-main">${escapeHTML(item.nama_pelanggan)}</strong>` +
+        `${item.serial_number ? ` (SN: <code class="font-mono text-xs text-[#7c3aed] dark:text-violet-300">${escapeHTML(item.serial_number)}</code>)` : ''}?`;
+
+      const actionBtn = document.getElementById('confirm-modal-action-btn');
+      actionBtn.textContent = 'Ya, Hapus Permanen';
+      actionBtn.className = 'px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold shadow-xs transition-colors';
+      actionBtn.onclick = () => {
+        state.inventory = state.inventory.filter((i) => i.id !== numId);
+        state.selectedIds.delete(numId);
+        saveInventoryStore();
+        closeModal('modal-confirm');
+        renderAll();
+        showToast(`Perangkat ID #${numId} berhasil dihapus.`, 'success');
+      };
+
+      openModal('modal-confirm');
+    }
+
+    function openBulkDeleteModal() {
+      const ids = Array.from(state.selectedIds);
+      if (ids.length === 0) return;
+
+      const targets = state.inventory.filter((i) => state.selectedIds.has(i.id));
+      document.getElementById('confirm-modal-title').textContent = `Hapus ${targets.length} Perangkat Terpilih?`;
+      document.getElementById('confirm-modal-desc').textContent =
+        'Tindakan ini tidak dapat dibatalkan. Daftar perangkat berikut akan dihapus permanen dari database:';
+
+      const listBox = document.getElementById('confirm-modal-list');
+      listBox.classList.remove('hidden');
+      listBox.innerHTML = targets
+        .map(
+          (t) => `
+          <div class="flex items-center justify-between py-1.5 border-b border-theme last:border-0">
+            <span class="font-medium text-main truncate pr-2">
+              <span class="font-mono text-[#7c3aed] dark:text-[#a78bfa]">#${t.id}</span> &bull; ${escapeHTML(t.nama_pelanggan)}
+            </span>
+            <span class="font-mono text-[11px] text-muted shrink-0">${escapeHTML(t.merk)} ${escapeHTML(t.kategori)}</span>
+          </div>
+        `
+        )
+        .join('');
+
+      const actionBtn = document.getElementById('confirm-modal-action-btn');
+      actionBtn.textContent = `Hapus ${targets.length} Data`;
+      actionBtn.className = 'px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold shadow-xs transition-colors';
+      actionBtn.onclick = () => {
+        state.inventory = state.inventory.filter((i) => !state.selectedIds.has(i.id));
+        state.selectedIds.clear();
+        saveInventoryStore();
+        closeModal('modal-confirm');
+        renderAll();
+        showToast(`${targets.length} perangkat terpilih berhasil dihapus.`, 'success');
+      };
+
+      openModal('modal-confirm');
+    }
+
+    function openConfirmActionModal(type) {
+      if (state.pov !== 'admin') return;
+
+      const listBox = document.getElementById('confirm-modal-list');
+      listBox.classList.add('hidden');
+      const actionBtn = document.getElementById('confirm-modal-action-btn');
+
+      if (type === 'dummy') {
+        document.getElementById('confirm-modal-title').textContent = 'Muat 15 Data Dummy Testing?';
+        document.getElementById('confirm-modal-desc').textContent =
+          'Data inventory saat ini akan diganti dengan 15 data perangkat simulasi pelanggan Indonesia lengkap dengan variasi garansi kritis dan stok gudang.';
+        actionBtn.textContent = 'Muat 15 Data Dummy';
+        actionBtn.className = 'px-4 py-2 rounded-xl bg-[#7c3aed] hover:bg-[#6d28d9] text-white text-sm font-semibold shadow-xs transition-colors';
+        actionBtn.onclick = () => {
+          state.dropdowns = JSON.parse(JSON.stringify(DEFAULT_DROPDOWNS));
+          state.inventory = generateDefaultDummyInventory();
+          state.selectedIds.clear();
+          saveDropdownStore();
+          saveInventoryStore();
+          closeModal('modal-confirm');
+          resetAllFilters();
+          renderAll();
+          showToast('15 data dummy testing berhasil dimuat!', 'success');
+        };
+      } else if (type === 'reset') {
+        document.getElementById('confirm-modal-title').textContent = 'Reset & Kosongkan Semua Data Inventory?';
+        document.getElementById('confirm-modal-desc').textContent =
+          'Seluruh catatan perangkat pada store db_inventory_v1 akan dihapus hingga kosong (0 data). Master dropdown pada db_dropdown_v1 tetap dipertahankan.';
+        actionBtn.textContent = 'Ya, Kosongkan Data';
+        actionBtn.className = 'px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold shadow-xs transition-colors';
+        actionBtn.onclick = () => {
+          state.inventory = [];
+          state.selectedIds.clear();
+          saveInventoryStore();
+          closeModal('modal-confirm');
+          resetAllFilters();
+          renderAll();
+          showToast('Seluruh data inventory berhasil dikosongkan.', 'info');
+        };
+      }
+
+      openModal('modal-confirm');
+    }
+
+    // =========================================================================
+    // 14. BULK INPUT (TEMPLATE GENERATOR & EXCEL/CSV UPSERT PARSER)
+    // =========================================================================
+    function resetBulkUploader() {
+      state.bulkParsedRows = [];
+      document.getElementById('bulk-file-input').value = '';
+      document.getElementById('bulk-error-box').classList.add('hidden');
+      document.getElementById('bulk-preview-section').classList.add('hidden');
+      document.getElementById('btn-commit-bulk').disabled = true;
+    }
+
+    function downloadBulkTemplate() {
+      const merks = state.dropdowns.merk?.length ? state.dropdowns.merk : DEFAULT_DROPDOWNS.merk;
+      const kats = state.dropdowns.kategori?.length ? state.dropdowns.kategori : DEFAULT_DROPDOWNS.kategori;
+      const vendors = state.dropdowns.vendor?.length ? state.dropdowns.vendor : DEFAULT_DROPDOWNS.vendor;
+      const statuses = state.dropdowns.status?.length ? state.dropdowns.status : DEFAULT_DROPDOWNS.status;
+
+      const todayStr = formatDateISO(new Date());
+      const nextYearStr = addDaysISO(new Date(), 365);
+
+      const templateRows = [
+        {
+          id: '',
+          nama_pelanggan: 'PT Contoh Pelanggan Baru',
+          service_contract: 'SC-2026-101',
+          merk: merks[0],
+          kategori: kats[0],
+          serial_number: 'SN-BARU-001',
+          vendor: vendors[0],
+          status: statuses[0],
+          start_date: todayStr,
+          end_date: nextYearStr,
+          hostname: 'RTR-JKT-NEW01',
+          catatan: 'Contoh data baru (kosongkan kolom id)',
+        },
+        {
+          id: 1,
+          nama_pelanggan: 'PT Nusantara Telematika (RENEWED)',
+          service_contract: 'SC-2026-999',
+          merk: merks[0],
+          kategori: kats[0],
+          serial_number: 'FDO24190A1B',
+          vendor: vendors[0],
+          status: statuses[0],
+          start_date: todayStr,
+          end_date: addDaysISO(new Date(), 730),
+          hostname: 'RTR-JKT-CORE01',
+          catatan: 'Contoh timpa data lama (isi id yang sudah ada)',
+        },
+      ];
+
+      const guideRows = [
+        {
+          Nama_Kolom: 'id',
+          Sifat: 'Opsional (Angka)',
+          Keterangan: 'Kosongkan untuk menambah data baru otomatis. Isi dengan ID yang sudah ada jika ingin menimpa (overwrite) data lama.',
+        },
+        {
+          Nama_Kolom: 'nama_pelanggan',
+          Sifat: 'WAJIB (Teks)',
+          Keterangan: 'Nama perusahaan atau pelanggan pengguna perangkat.',
+        },
+        {
+          Nama_Kolom: 'service_contract',
+          Sifat: 'Opsional (Teks)',
+          Keterangan: 'Nomor kontrak layanan atau SLA.',
+        },
+        {
+          Nama_Kolom: 'merk',
+          Sifat: 'WAJIB (Dropdown)',
+          Keterangan: `Pilihan aktif: ${merks.join(', ')}`,
+        },
+        {
+          Nama_Kolom: 'kategori',
+          Sifat: 'WAJIB (Dropdown)',
+          Keterangan: `Pilihan aktif: ${kats.join(', ')}`,
+        },
+        {
+          Nama_Kolom: 'serial_number',
+          Sifat: 'Opsional (Teks)',
+          Keterangan: 'Nomor seri unik pabrikan perangkat.',
+        },
+        {
+          Nama_Kolom: 'vendor',
+          Sifat: 'WAJIB (Dropdown)',
+          Keterangan: `Pilihan aktif: ${vendors.join(', ')}`,
+        },
+        {
+          Nama_Kolom: 'status',
+          Sifat: 'WAJIB (Dropdown)',
+          Keterangan: `Pilihan aktif: ${statuses.join(', ')}`,
+        },
+        {
+          Nama_Kolom: 'start_date',
+          Sifat: 'Opsional (YYYY-MM-DD)',
+          Keterangan: 'Tanggal mulai langganan/garansi. Contoh: 2026-11-27',
+        },
+        {
+          Nama_Kolom: 'end_date',
+          Sifat: 'Opsional (YYYY-MM-DD)',
+          Keterangan: 'Tanggal berakhir masa garansi. Contoh: 2027-11-27',
+        },
+        {
+          Nama_Kolom: 'hostname',
+          Sifat: 'Opsional (Teks)',
+          Keterangan: 'Nama host perangkat pada monitoring jaringan.',
+        },
+        {
+          Nama_Kolom: 'catatan',
+          Sifat: 'Opsional (Teks)',
+          Keterangan: 'Informasi tambahan perangkat.',
+        },
+      ];
+
+      const wb = XLSX.utils.book_new();
+      const wsTemplate = XLSX.utils.json_to_sheet(templateRows, { header: TEMPLATE_COLUMNS });
+      const wsGuide = XLSX.utils.json_to_sheet(guideRows);
+
+      XLSX.utils.book_append_sheet(wb, wsTemplate, 'Template_Inventory');
+      XLSX.utils.book_append_sheet(wb, wsGuide, 'Panduan_Dropdown');
+
+      XLSX.writeFile(wb, `template_bulk_inventory_${todayStr}.xlsx`);
+      showToast('Template Excel (.xlsx) 2 sheet berhasil diunduh!', 'success');
+    }
+
+    function handleBulkFileSelect(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      processUploadedBulkFile(file);
+    }
+
+    function processUploadedBulkFile(file) {
+      const errorBox = document.getElementById('bulk-error-box');
+      const previewSec = document.getElementById('bulk-preview-section');
+      const commitBtn = document.getElementById('btn-commit-bulk');
+
+      errorBox.classList.add('hidden');
+      previewSec.classList.add('hidden');
+      commitBtn.disabled = true;
+      state.bulkParsedRows = [];
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const targetSheetName = workbook.SheetNames.includes('Template_Inventory')
+            ? 'Template_Inventory'
+            : workbook.SheetNames[0];
+          const sheet = workbook.Sheets[targetSheetName];
+          const rawJson = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+
+          if (rawJson.length === 0) {
+            errorBox.innerHTML = '<strong>File kosong:</strong> Tidak ada baris data ditemukan pada sheet.';
+            errorBox.classList.remove('hidden');
+            return;
+          }
+
+          const sampleKeys = Object.keys(rawJson[0]).map((k) => k.trim());
+          const requiredCols = ['nama_pelanggan', 'merk', 'kategori', 'vendor', 'status'];
+          const missingCols = requiredCols.filter((col) => !sampleKeys.includes(col));
+
+          if (missingCols.length > 0) {
+            errorBox.innerHTML = `<strong>Format kolom tidak sesuai!</strong> Kolom wajib berikut tidak ditemukan: <code class="font-mono font-bold">${missingCols.join(', ')}</code>`;
+            errorBox.classList.remove('hidden');
+            return;
+          }
+
+          const validRecords = [];
+          const rowErrors = [];
+          const existingIds = new Set(state.inventory.map((i) => i.id));
+
+          rawJson.forEach((rawRow, idx) => {
+            const excelRow = idx + 2;
+            const pelanggan = normalizeText(rawRow.nama_pelanggan);
+            const merk = normalizeText(rawRow.merk);
+            const kategori = normalizeText(rawRow.kategori);
+            const vendor = normalizeText(rawRow.vendor);
+            const status = normalizeText(rawRow.status);
+
+            if (!pelanggan && !merk && !kategori && !vendor && !status) {
+              return;
+            }
+
+            if (!pelanggan || !merk || !kategori || !vendor || !status) {
+              rowErrors.push(
+                `Baris ${excelRow}: Kolom wajib (nama_pelanggan, merk, kategori, vendor, status) tidak boleh kosong.`
+              );
+              return;
+            }
+
+            validRecords.push({
+              id: parseRowId(rawRow.id),
+              nama_pelanggan: pelanggan,
+              service_contract: normalizeText(rawRow.service_contract),
+              merk,
+              kategori,
+              serial_number: normalizeText(rawRow.serial_number),
+              vendor,
+              status,
+              start_date: normalizeDateInput(rawRow.start_date),
+              end_date: normalizeDateInput(rawRow.end_date),
+              hostname: normalizeText(rawRow.hostname),
+              catatan: normalizeText(rawRow.catatan),
+            });
+          });
+
+          if (rowErrors.length > 0) {
+            errorBox.innerHTML =
+              `<strong>${rowErrors.length} baris dilewati karena tidak valid:</strong><ul class="list-disc pl-5 mt-1 space-y-0.5">` +
+              rowErrors.map((err) => `<li>${escapeHTML(err)}</li>`).join('') +
+              `</ul>`;
+            errorBox.classList.remove('hidden');
+          }
+
+          if (validRecords.length === 0) {
+            return;
+          }
+
+          state.bulkParsedRows = validRecords;
+          const overwriteCount = validRecords.filter(
+            (r) => r.id !== null && existingIds.has(r.id)
+          ).length;
+          const insertCount = validRecords.length - overwriteCount;
+
+          document.getElementById('bulk-preview-summary').innerHTML =
+            `Siap memproses <strong>${validRecords.length} baris valid</strong>: ` +
+            `<span class="text-emerald-600 dark:text-emerald-300 font-semibold">${insertCount} data baru</span> &amp; ` +
+            `<span class="text-amber-600 dark:text-amber-300 font-semibold">${overwriteCount} data lama ditimpa</span>.`;
+
+          const tbody = document.getElementById('bulk-preview-tbody');
+          tbody.innerHTML = validRecords
+            .map((r) => {
+              const isOverwrite = r.id !== null && existingIds.has(r.id);
+              const actionBadge = isOverwrite
+                ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30">Timpa ID #${r.id}</span>`
+                : `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30">${r.id !== null ? `Insert ID #${r.id}` : 'Insert Baru'}</span>`;
+
+              return `
+                <tr class="table-row-theme">
+                  <td class="py-2 px-3 whitespace-nowrap">${actionBadge}</td>
+                  <td class="py-2 px-3 font-mono text-muted">${r.id !== null ? '#' + r.id : 'Auto'}</td>
+                  <td class="py-2 px-3 font-medium text-main">${escapeHTML(r.nama_pelanggan)}</td>
+                  <td class="py-2 px-3 text-sub">${escapeHTML(r.merk)} &bull; ${escapeHTML(r.kategori)}</td>
+                  <td class="py-2 px-3 font-mono text-sub">${escapeHTML(r.serial_number || '-')}</td>
+                  <td class="py-2 px-3 text-sub">${escapeHTML(r.vendor)}</td>
+                  <td class="py-2 px-3 text-main">${escapeHTML(r.status)}</td>
+                  <td class="py-2 px-3 font-mono text-sub">${escapeHTML(r.end_date || '-')}</td>
+                </tr>
+              `;
+            })
+            .join('');
+
+          previewSec.classList.remove('hidden');
+          commitBtn.disabled = false;
+        } catch (err) {
+          errorBox.innerHTML = `<strong>Gagal membaca file:</strong> ${escapeHTML(err.message)}`;
+          errorBox.classList.remove('hidden');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function commitBulkImport() {
+      if (state.bulkParsedRows.length === 0) return;
+
+      // Only Admin POV is allowed to append new master dropdown variables to db_dropdown_v1
+      if (state.pov === 'admin') {
+        let syncedDropdownCount = 0;
+        DROPDOWN_CATEGORIES.forEach((cat) => {
+          const currentOpts = state.dropdowns[cat] || [];
+          const lowerSet = new Set(currentOpts.map((x) => x.toLowerCase()));
+          state.bulkParsedRows.forEach((row) => {
+            const val = row[cat];
+            if (val && !lowerSet.has(val.toLowerCase())) {
+              currentOpts.push(val);
+              lowerSet.add(val.toLowerCase());
+              syncedDropdownCount++;
+            }
+          });
+          state.dropdowns[cat] = currentOpts.sort((a, b) => a.localeCompare(b));
+        });
+        if (syncedDropdownCount > 0) {
+          saveDropdownStore();
+        }
+      }
+
+      let insertedCount = 0;
+      let updatedCount = 0;
+      let maxId = state.inventory.reduce((m, item) => Math.max(m, Number(item.id) || 0), 0);
+      const nowTs = getCurrentTimestamp();
+
+      state.bulkParsedRows.forEach((row) => {
+        const { id, ...payload } = row;
+        if (id !== null) {
+          const existingIdx = state.inventory.findIndex((i) => i.id === id);
+          if (existingIdx > -1) {
+            state.inventory[existingIdx] = {
+              ...state.inventory[existingIdx],
+              ...payload,
+            };
+            updatedCount++;
+          } else {
+            if (id > maxId) maxId = id;
+            state.inventory.unshift({
+              id,
+              ...payload,
+              created_at: nowTs,
+            });
+            insertedCount++;
+          }
+        } else {
+          maxId += 1;
+          state.inventory.unshift({
+            id: maxId,
+            ...payload,
+            created_at: nowTs,
+          });
+          insertedCount++;
+        }
+      });
+
+      saveInventoryStore();
+      resetBulkUploader();
+      switchInventorySubTab('list');
+      renderAll();
+      showToast(
+        `Bulk import selesai: ${insertedCount} data baru ditambahkan, ${updatedCount} data lama ditimpa.`,
+        'success'
+      );
+    }
+
+    // =========================================================================
+    // 15. MANAJEMEN VARIABEL DROPDOWN (ADMIN SETTING ONLY)
+    // =========================================================================
+    function renderDropdownManager() {
+      const grid = document.getElementById('dropdown-cards-grid');
+      if (!grid) return;
+
+      const cardMeta = [
+        {
+          key: 'merk',
+          title: 'Merk Perangkat',
+          desc: 'Pabrikan hardware jaringan & server',
+          placeholder: 'Contoh: Juniper, Arista, Ruijie...',
+          icon: 'cpu',
+          badgeColor: 'bg-[#7c3aed]/15 text-[#7c3aed] dark:text-[#a78bfa] border border-[#7c3aed]/25',
+        },
+        {
+          key: 'kategori',
+          title: 'Kategori Perangkat',
+          desc: 'Jenis perangkat infrastruktur IT',
+          placeholder: 'Contoh: Load Balancer, NAS Storage...',
+          icon: 'network',
+          badgeColor: 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/25',
+        },
+        {
+          key: 'vendor',
+          title: 'Vendor / Distributor',
+          desc: 'Mitra pengadaan & klaim garansi RMA',
+          placeholder: 'Contoh: PT Tech Data, PT ECS Indo...',
+          icon: 'building-2',
+          badgeColor: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25',
+        },
+        {
+          key: 'status',
+          title: 'Status Perangkat',
+          desc: 'Status operasional maupun siklus aset',
+          placeholder: 'Contoh: Demo, Backup, Scrap...',
+          icon: 'activity',
+          badgeColor: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25',
+        },
+      ];
+
+      grid.innerHTML = cardMeta
+        .map((cfg) => {
+          const items = state.dropdowns[cfg.key] || [];
+          return `
+            <div class="bg-card rounded-2xl border border-theme p-5 flex flex-col justify-between space-y-4">
+              <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl ${cfg.badgeColor} flex items-center justify-center">
+                      <i data-lucide="${cfg.icon}" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                      <h4 class="font-bold text-main text-sm sm:text-base">${cfg.title}</h4>
+                      <p class="text-xs text-muted">${cfg.desc}</p>
+                    </div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-elevated text-sub border border-theme">${items.length} opsi</span>
+                </div>
+
+                <!-- Add New Option Form -->
+                <form onsubmit="handleAddDropdownOption(event, '${cfg.key}')" class="flex items-center gap-2">
+                  <input
+                    id="input-dd-${cfg.key}"
+                    type="text"
+                    placeholder="${cfg.placeholder}"
+                    class="input-theme flex-1 px-3.5 py-2 rounded-xl text-sm"
+                  />
+                  <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#7c3aed] hover:bg-[#6d28d9] text-white text-sm font-semibold shrink-0 transition-colors">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Tambah</span>
+                  </button>
+                </form>
+
+                <!-- Active Option Chips -->
+                <div class="flex flex-wrap gap-2 pt-1">
+                  ${
+                    items.length === 0
+                      ? `<p class="text-xs text-muted italic">Belum ada opsi tersimpan.</p>`
+                      : items
+                          .map((val) => {
+                            const usageCount = state.inventory.filter((i) => i[cfg.key] === val).length;
+                            return `
+                              <div class="inline-flex items-center gap-2 pl-3 pr-1.5 py-1.5 rounded-xl bg-elevated border border-theme text-xs font-medium text-main hover:border-theme-strong">
+                                <span>${escapeHTML(val)}</span>
+                                <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-card text-muted border border-theme" title="Digunakan pada ${usageCount} perangkat">${usageCount}</span>
+                                <button type="button" onclick="confirmDeleteDropdownOption('${cfg.key}', '${escapeHTML(val).replace(/'/g, "\\'")}')" class="p-1 rounded-lg text-muted hover:text-rose-500 hover:bg-rose-500/15 transition-colors" title="Hapus opsi ${escapeHTML(val)}">
+                                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                </button>
+                              </div>
+                            `;
+                          })
+                          .join('')
+                  }
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      lucide.createIcons({ root: grid });
+    }
+
+    function handleAddDropdownOption(e, category) {
+      e.preventDefault();
+      if (state.pov !== 'admin') return;
+
+      const inputEl = document.getElementById(`input-dd-${category}`);
+      const rawVal = inputEl.value.trim();
+      if (!rawVal) {
+        showToast('Nama opsi tidak boleh kosong.', 'error');
+        return;
+      }
+
+      const currentList = state.dropdowns[category] || [];
+      if (currentList.some((item) => item.toLowerCase() === rawVal.toLowerCase())) {
+        showToast(`"${rawVal}" sudah terdaftar dalam kategori ini.`, 'error');
+        return;
+      }
+
+      currentList.push(rawVal);
+      state.dropdowns[category] = currentList.sort((a, b) => a.localeCompare(b));
+      saveDropdownStore();
+      inputEl.value = '';
+      renderDropdownManager();
+      renderFilterPopovers();
+      populateInlineAddSelects();
+      showToast(`Opsi "${rawVal}" berhasil ditambahkan ke db_dropdown_v1!`, 'success');
+    }
+
+    function confirmDeleteDropdownOption(category, value) {
+      if (state.pov !== 'admin') return;
+
+      const usageCount = state.inventory.filter((i) => i[category] === value).length;
+      const listBox = document.getElementById('confirm-modal-list');
+      listBox.classList.add('hidden');
+
+      document.getElementById('confirm-modal-title').textContent = `Hapus Opsi "${value}"?`;
+      document.getElementById('confirm-modal-desc').innerHTML =
+        usageCount > 0
+          ? `Opsi <strong class="text-main">${escapeHTML(value)}</strong> saat ini digunakan oleh <strong class="text-main">${usageCount} perangkat</strong> di inventory. Data perangkat lama tidak akan terhapus, namun opsi ini tidak lagi muncul pada dropdown input baru.`
+          : `Opsi <strong class="text-main">${escapeHTML(value)}</strong> akan dihapus dari database dropdown (<code class="font-mono text-xs text-[#7c3aed] dark:text-violet-300">db_dropdown_v1</code>).`;
+
+      const actionBtn = document.getElementById('confirm-modal-action-btn');
+      actionBtn.textContent = 'Ya, Hapus Opsi';
+      actionBtn.className = 'px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold shadow-xs transition-colors';
+      actionBtn.onclick = () => {
+        state.dropdowns[category] = (state.dropdowns[category] || []).filter((item) => item !== value);
+        saveDropdownStore();
+        closeModal('modal-confirm');
+        renderDropdownManager();
+        renderFilterPopovers();
+        populateInlineAddSelects();
+        showToast(`Opsi "${value}" dihapus dari master dropdown.`, 'info');
+      };
+
+      openModal('modal-confirm');
+    }
+
+    function exportDropdownExcel() {
+      if (state.pov !== 'admin') return;
+
+      const wb = XLSX.utils.book_new();
+      DROPDOWN_CATEGORIES.forEach((cat) => {
+        const rows = (state.dropdowns[cat] || []).map((val) => ({ value: val }));
+        const ws = XLSX.utils.json_to_sheet(rows.length > 0 ? rows : [{ value: '' }]);
+        XLSX.utils.book_append_sheet(wb, ws, cat);
+      });
+      XLSX.writeFile(wb, 'db_dropdown.xlsx');
+      showToast('Database dropdown (db_dropdown.xlsx) berhasil diunduh!', 'success');
+    }
+
+    // =========================================================================
+    // 16. GLOBAL EVENT LISTENERS & MASTER RENDER
+    // =========================================================================
+    function renderAll() {
+      document.getElementById('sidebar-inv-badge').textContent = state.inventory.length;
+      renderFilterPopovers();
+      renderActiveFilterChips();
+
+      if (state.activeView === 'dashboard') {
+        renderDashboard();
+      } else if (state.activeView === 'inventory') {
+        if (state.inventorySubTab === 'list') {
+          renderInventoryTable();
+        } else if (state.inventorySubTab === 'add') {
+          populateInlineAddSelects();
+        }
+      } else if (state.activeView === 'admin-setting') {
+        updateStorageInspectorUI();
+        renderDropdownManager();
+      }
+    }
+
+    // Close filter popovers when clicking outside
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.filter-dropdown-wrapper')) {
+        document.querySelectorAll('.filter-popover').forEach((p) => p.classList.add('hidden'));
+      }
+    });
+
+    // Close open modals & popovers on Escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.filter-popover').forEach((p) => p.classList.add('hidden'));
+        ['modal-pov-switch', 'modal-device-form', 'modal-confirm'].forEach((id) => closeModal(id));
+        toggleMobileSidebar(false);
+      }
+    });
+
+    // Drag-and-drop support for Bulk Upload dropzone
+    const dropzone = document.getElementById('bulk-dropzone');
+    if (dropzone) {
+      dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('border-[#7c3aed]', 'bg-[#7c3aed]/10');
+      });
+      dropzone.addEventListener('dragleave', () => {
+        dropzone.classList.remove('border-[#7c3aed]', 'bg-[#7c3aed]/10');
+      });
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('border-[#7c3aed]', 'bg-[#7c3aed]/10');
+        const file = e.dataTransfer?.files?.[0];
+        if (file) {
+          processUploadedBulkFile(file);
+        }
+      });
+    }
+
+    // Bootstrap Application
+    window.addEventListener('DOMContentLoaded', () => {
+      const formattedDate = new Intl.DateTimeFormat('id-ID', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      }).format(new Date());
+      document.getElementById('current-date-text').textContent = formattedDate;
+
+      initStorage();
+      applyTheme(state.theme, false);
+      setPOV(state.pov, true);
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
